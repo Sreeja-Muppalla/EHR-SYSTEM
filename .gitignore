@@ -1,0 +1,15 @@
+# environment variables
+.env
+
+# Python cache
+__pycache__/
+*.pyc
+
+# virtual environment
+venv/
+
+# Node modules (if frontend exists)
+node_modules/
+
+# OS files
+.DS_Store

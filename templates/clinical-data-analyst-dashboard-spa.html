@@ -1,0 +1,1060 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Smart EHR Clinical Data Analyst Dashboard</title>
+  <style>
+    :root {
+      --bg: #f5f7fa;
+      --panel: #ffffff;
+      --ink: #17212b;
+      --muted: #617083;
+      --line: #dbe4ea;
+      --brand: #0f766e;
+      --brand-dark: #0b5f59;
+      --accent: #2563eb;
+      --warning: #b45309;
+      --danger: #b91c1c;
+      --ok: #15803d;
+      --sidebar: #102026;
+      --code: #111827;
+      --shadow: 0 12px 30px rgba(15, 23, 42, 0.08);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: Inter, Segoe UI, Roboto, Arial, sans-serif;
+      color: var(--ink);
+      background: var(--bg);
+    }
+
+    .app-shell {
+      min-height: 100vh;
+      display: grid;
+      grid-template-columns: 280px 1fr;
+    }
+
+    .sidebar {
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      background: #102026;
+      color: #e6f2f1;
+      padding: 22px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      overflow-y: auto;
+      scrollbar-width: none;
+    }
+
+    .brand {
+      position: relative;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 8px 10px 18px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+    }
+
+    .brand-mark {
+      width: 42px;
+      height: 42px;
+      display: grid;
+      place-items: center;
+      border-radius: 8px;
+      background: var(--brand);
+      font-weight: 800;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 18px;
+      letter-spacing: 0;
+    }
+
+    .brand p {
+      margin: 2px 0 0;
+      color: #a8c4c0;
+      font-size: 12px;
+    }
+
+    .nav {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .nav-button,
+    .profile-toggle {
+      width: 100%;
+      border: 0;
+      border-radius: 8px;
+      background: transparent;
+      color: #c9ddda;
+      padding: 12px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font: inherit;
+      font-size: 14px;
+      text-align: left;
+      cursor: pointer;
+    }
+
+    .nav-button:hover,
+    .nav-button.active,
+    .profile-toggle:hover {
+      background: rgba(15, 118, 110, 0.28);
+      color: #ffffff;
+    }
+
+    .nav-icon {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      display: grid;
+      place-items: center;
+      background: rgba(255, 255, 255, 0.09);
+      font-size: 13px;
+      flex: 0 0 auto;
+    }
+
+    .profile-panel {
+      margin-top: auto;
+      border-top: 1px solid rgba(255, 255, 255, 0.12);
+      padding-top: 14px;
+    }
+
+    .profile-card {
+      display: grid;
+      gap: 10px;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.07);
+      padding: 12px;
+    }
+
+    .profile-card.collapsed .profile-details {
+      display: none;
+    }
+
+    .profile-name {
+      margin: 0;
+      font-weight: 800;
+      color: #ffffff;
+    }
+
+    .profile-meta {
+      margin: 2px 0 0;
+      color: #b9d2cf;
+      font-size: 12px;
+    }
+
+    .profile-details {
+      display: grid;
+      gap: 8px;
+      color: #b9d2cf;
+      font-size: 13px;
+    }
+
+    .logout-button,
+    .settings-button {
+      width: 100%;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 8px;
+      padding: 10px 12px;
+      font: inherit;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .logout-button {
+      background: #f8fafc;
+      color: #102026;
+    }
+
+    .settings-button {
+      background: transparent;
+      color: #e6f2f1;
+    }
+
+    .main {
+      min-width: 0;
+      padding: 26px;
+    }
+
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      gap: 16px;
+      align-items: center;
+      margin-bottom: 20px;
+    }
+
+    .topbar h2 {
+      margin: 0;
+      font-size: 26px;
+      letter-spacing: 0;
+    }
+
+    .topbar p {
+      margin: 5px 0 0;
+      color: var(--muted);
+    }
+
+    .content-section {
+      display: none;
+    }
+
+    .content-section.active {
+      display: block;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(12, 1fr);
+      gap: 16px;
+    }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      box-shadow: var(--shadow);
+      padding: 18px;
+    }
+
+    .span-3 {
+      grid-column: span 3;
+    }
+
+    .span-4 {
+      grid-column: span 4;
+    }
+
+    .span-5 {
+      grid-column: span 5;
+    }
+
+    .span-6 {
+      grid-column: span 6;
+    }
+
+    .span-7 {
+      grid-column: span 7;
+    }
+
+    .span-8 {
+      grid-column: span 8;
+    }
+
+    .span-12 {
+      grid-column: span 12;
+    }
+
+    .welcome-panel {
+      min-height: calc(100vh - 120px);
+      display: grid;
+      place-items: center;
+    }
+
+    .welcome-content {
+      max-width: 760px;
+      text-align: center;
+      padding: 36px;
+    }
+
+    .welcome-content h3 {
+      margin: 0;
+      font-size: 42px;
+      letter-spacing: 0;
+    }
+
+    .welcome-content p {
+      margin: 16px 0 0;
+      color: var(--muted);
+      line-height: 1.7;
+      font-size: 16px;
+    }
+
+    .supporting-strip {
+      margin-top: 24px;
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+      text-align: left;
+    }
+
+    .mini-card {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #f8fafb;
+      padding: 14px;
+    }
+
+    .mini-card span {
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .mini-card strong {
+      display: block;
+      margin-top: 7px;
+      font-size: 16px;
+    }
+
+    .workbench {
+      display: grid;
+      grid-template-columns: minmax(360px, 43%) 1fr;
+      gap: 16px;
+      min-height: calc(100vh - 126px);
+    }
+
+    .section-header {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+
+    .section-header h3 {
+      margin: 0;
+      font-size: 18px;
+    }
+
+    .sql-editor {
+      width: 100%;
+      min-height: 430px;
+      resize: vertical;
+      border: 1px solid #253040;
+      border-radius: 8px;
+      padding: 14px;
+      background: var(--code);
+      color: #d1fae5;
+      font: 14px/1.55 Consolas, Monaco, "Courier New", monospace;
+      tab-size: 2;
+    }
+
+    .button-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 12px;
+    }
+
+    .btn {
+      border: 0;
+      border-radius: 8px;
+      padding: 10px 13px;
+      background: var(--brand);
+      color: #fff;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .btn.secondary {
+      color: var(--ink);
+      background: #e8eef2;
+    }
+
+    .validation-banner {
+      border-radius: 8px;
+      padding: 11px 12px;
+      font-weight: 800;
+      margin-bottom: 12px;
+      background: #eef2f7;
+      color: var(--muted);
+    }
+
+    .validation-banner.success {
+      background: #dcfce7;
+      color: var(--ok);
+    }
+
+    .validation-banner.error {
+      background: #fee2e2;
+      color: var(--danger);
+    }
+
+    .query-stats {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .stat {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 10px;
+      background: #f8fafb;
+    }
+
+    .stat span {
+      display: block;
+      color: var(--muted);
+      font-size: 12px;
+      margin-bottom: 4px;
+    }
+
+    .stat strong {
+      font-size: 15px;
+    }
+
+    .results-wrap {
+      overflow: auto;
+      max-height: 460px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 760px;
+      background: #fff;
+    }
+
+    th,
+    td {
+      padding: 12px 10px;
+      border-bottom: 1px solid var(--line);
+      text-align: left;
+      font-size: 14px;
+      white-space: nowrap;
+    }
+
+    th {
+      color: var(--muted);
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      background: #f8fafb;
+      position: sticky;
+      top: 0;
+      z-index: 1;
+    }
+
+    .insight-panel {
+      margin-top: 14px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #fbfcfd;
+      resize: vertical;
+      overflow: auto;
+      min-height: 58px;
+      max-height: 300px;
+    }
+
+    .insight-toggle {
+      width: 100%;
+      border: 0;
+      background: transparent;
+      padding: 13px 14px;
+      text-align: left;
+      font: inherit;
+      font-weight: 800;
+      cursor: pointer;
+      color: var(--ink);
+    }
+
+    .insight-content {
+      display: none;
+      padding: 0 14px 14px;
+      color: var(--muted);
+    }
+
+    .insight-panel.open .insight-content {
+      display: grid;
+      gap: 8px;
+    }
+
+    .insight-item {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #fff;
+      padding: 10px;
+      cursor: pointer;
+    }
+
+    .insight-item:hover {
+      border-color: rgba(15, 118, 110, 0.55);
+    }
+
+    .history-list {
+      display: grid;
+      gap: 12px;
+    }
+
+    .history-item {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: var(--panel);
+      padding: 14px;
+      cursor: pointer;
+    }
+
+    .history-item:hover {
+      border-color: rgba(15, 118, 110, 0.55);
+    }
+
+    .history-query {
+      margin: 8px 0 0;
+      font: 13px/1.5 Consolas, Monaco, "Courier New", monospace;
+      color: var(--muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .dataset-card {
+      min-height: 122px;
+    }
+
+    .dataset-card p {
+      margin: 0 0 10px;
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 800;
+    }
+
+    .dataset-card strong {
+      font-size: 30px;
+    }
+
+    .toast {
+      position: fixed;
+      right: 18px;
+      bottom: 18px;
+      background: #102026;
+      color: #fff;
+      padding: 12px 14px;
+      border-radius: 8px;
+      box-shadow: var(--shadow);
+      opacity: 0;
+      transform: translateY(8px);
+      pointer-events: none;
+      transition: opacity 160ms ease, transform 160ms ease;
+      z-index: 20;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* Sidebar Collapsed State */
+    .app-shell.collapsed {
+      grid-template-columns: 60px 1fr;
+    }
+
+    .app-shell.collapsed .sidebar {
+      padding: 22px 10px;
+    }
+
+    .app-shell.collapsed .brand {
+      padding: 8px 0 18px;
+      justify-content: center;
+      border: none;
+    }
+
+    .app-shell.collapsed .brand>div,
+    .app-shell.collapsed .brand-mark,
+    .app-shell.collapsed .nav,
+    .app-shell.collapsed .profile-panel,
+    .app-shell.collapsed .sidebar-footer {
+      display: none;
+    }
+
+    @media (max-width: 980px) {
+      .app-shell {
+        grid-template-columns: 1fr;
+      }
+
+      .sidebar {
+        position: relative;
+        height: auto;
+      }
+
+      .nav {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .workbench {
+        grid-template-columns: 1fr;
+      }
+
+      .span-3,
+      .span-4,
+      .span-5,
+      .span-6,
+      .span-7,
+      .span-8 {
+        grid-column: span 12;
+      }
+
+      .topbar {
+        align-items: flex-start;
+        flex-direction: column;
+      }
+    }
+
+    @media (max-width: 620px) {
+      .main {
+        padding: 16px;
+      }
+
+      .nav,
+      .supporting-strip,
+      .query-stats {
+        grid-template-columns: 1fr;
+      }
+
+      .topbar h2 {
+        font-size: 22px;
+      }
+
+      .welcome-content h3 {
+        font-size: 30px;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="app-shell" id="appShell">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-mark">H+</div>
+        <div>
+          <h1>Data Analyst</h1>
+        </div>
+        <button id="navToggleBtn"
+          style="position: absolute; right: 0; background: none; border: none; cursor: pointer; color: #e6f2f1; padding: 4px; display: grid; place-items: center;"
+          aria-label="Toggle Navigation">
+          <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none"
+            stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="3" y1="12" x2="21" y2="12"></line>
+            <line x1="3" y1="6" x2="21" y2="6"></line>
+            <line x1="3" y1="18" x2="21" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+
+      <nav class="nav" aria-label="Clinical data analyst navigation" id="sidebarNav">
+        <button class="nav-button active" data-section="home"><span class="nav-icon">H</span>Home</button>
+        <button class="nav-button" data-section="workbench"><span class="nav-icon">W</span>Analytics Workbench</button>
+        <button class="nav-button" data-section="history"><span class="nav-icon">Q</span>Query History</button>
+        <button class="nav-button" data-section="overview"><span class="nav-icon">D</span>Data Overview</button>
+      </nav>
+
+      <section class="profile-panel" aria-label="Analyst profile">
+        <button class="profile-toggle" id="profileToggle" type="button">
+          <span class="nav-icon">CA</span>
+          <span>Analyst Profile</span>
+        </button>
+        <div class="profile-card" id="profileCard">
+          <div>
+            <p class="profile-name">Ananya Rao</p>
+            <p class="profile-meta">Clinical Data Analyst</p>
+          </div>
+          <div class="profile-details">
+            <button class="settings-button" id="settingsButton" type="button">Profile Settings</button>
+            <button class="logout-button" id="logoutButton" type="button">Logout</button>
+          </div>
+        </div>
+      </section>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <div style="display: flex; align-items: center; gap: 16px;">
+          <div>
+            <h2 id="pageTitle">Analytics Workbench</h2>
+          </div>
+        </div>
+      </header>
+
+      <section id="section-home" class="content-section active"></section>
+      <section id="section-workbench" class="content-section"></section>
+      <section id="section-history" class="content-section"></section>
+      <section id="section-overview" class="content-section"></section>
+    </main>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    const state = {
+      currentSection: "home",
+      lastResults: [],
+      lastColumns: [],
+      lastStats: null,
+      queryHistory: [
+        {
+          label: "Query 1",
+          sql: "SELECT Diagnosis_Name AS diagnosis, COUNT(*) AS cases FROM Diagnosis GROUP BY Diagnosis_Name ORDER BY cases DESC;",
+          rows: 245,
+          time: "0.42 sec",
+          date: "01-Jun-2026 18:30"
+        },
+        {
+          label: "Query 2",
+          sql: "SELECT dep.Department_Name AS department, COUNT(*) AS appointments FROM Appointment a JOIN Doctor d ON a.Doctor_ID = d.Doctor_ID JOIN Department dep ON d.Department_ID = dep.Department_ID GROUP BY dep.Department_Name ORDER BY appointments DESC;",
+          rows: 12,
+          time: "0.21 sec",
+          date: "01-Jun-2026 17:05"
+        },
+        {
+          label: "Query 3",
+          sql: "SELECT test_name, AVG(turnaround_minutes) AS avg_turnaround FROM lab_tests GROUP BY test_name;",
+          rows: 18,
+          time: "0.37 sec",
+          date: "31-May-2026 16:18"
+        },
+        {
+          label: "Query 4",
+          sql: "SELECT gender, COUNT(*) AS patients FROM patients GROUP BY gender;",
+          rows: 3,
+          time: "0.12 sec",
+          date: "31-May-2026 14:02"
+        },
+        {
+          label: "Query 5",
+          sql: "SELECT status, COUNT(*) AS bills FROM billing_records GROUP BY status;",
+          rows: 4,
+          time: "0.19 sec",
+          date: "30-May-2026 11:44"
+        }
+      ],
+      pageMeta: {
+        home: ["Home", "SQL-first clinical analytics workspace."],
+        workbench: ["Analytics Workbench", "Write SELECT queries, inspect results, export CSV, and review insight feed."],
+        history: ["Query History", "Review recent analytical activity and reload queries into the workbench."],
+        overview: ["Data Overview", "High-level dataset awareness without exposing schema internals."]
+      }
+    };
+
+    const api = {
+      async executeQuery(sql) {
+        const res = await fetch("/api/analyst/query", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ sql })
+        });
+        const data = await res.json();
+        if (!data.success) throw new Error(data.message || "Query failed");
+        return data;
+      },
+      async getDataOverview() {
+        const res = await fetch("/api/analyst/overview");
+        return res.json();
+      }
+    };
+
+    function showToast(message) {
+      const toast = document.getElementById("toast");
+      toast.textContent = message;
+      toast.classList.add("show");
+      window.setTimeout(() => toast.classList.remove("show"), 2200);
+    }
+
+    function activateSection(sectionName) {
+      state.currentSection = sectionName;
+      document.querySelectorAll(".content-section").forEach(section => section.classList.remove("active"));
+      document.getElementById(`section-${sectionName}`).classList.add("active");
+      document.querySelectorAll(".nav-button").forEach(button => {
+        button.classList.toggle("active", button.dataset.section === sectionName);
+      });
+      const [title, subtitle] = state.pageMeta[sectionName];
+      document.getElementById("pageTitle").textContent = title;
+      loadSectionData(sectionName);
+    }
+
+    function loadSectionData(sectionName) {
+      const loaders = {
+        home: loadHome,
+        workbench: loadWorkbench,
+        history: loadQueryHistory,
+        overview: loadDataOverview
+      };
+      return loaders[sectionName]?.();
+    }
+
+    function loadHome() {
+      document.getElementById("section-home").innerHTML = `
+        <div class="welcome-panel">
+          <div class="card welcome-content">
+            <h3>Welcome, Analyst</h3>
+            <p>Ready to explore hospital data.</p>
+            <p>Use the Analytics Workbench to investigate trends, patterns, and operational performance. Write SQL queries, analyze results, and uncover insights that support clinical and operational decision-making.</p>
+            <div class="supporting-strip">
+              <div class="mini-card"><span>Last Login</span><strong>02-Jun-2026 09:10</strong></div>
+              <div class="mini-card"><span>Recent Activity</span><strong>5 queries</strong></div>
+              <div class="mini-card"><span>Latest Query</span><strong>Diagnosis frequency</strong></div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function loadWorkbench(prefillSql) {
+      const initialSql = prefillSql || state.pendingWorkbenchQuery || "SELECT Diagnosis_Name AS diagnosis, COUNT(*) AS cases\\nFROM Diagnosis\\nGROUP BY Diagnosis_Name\\nORDER BY cases DESC;";
+      state.pendingWorkbenchQuery = "";
+      document.getElementById("section-workbench").innerHTML = `
+        <div class="workbench">
+          <div class="card">
+            <div class="section-header"><h3>SQL Editor</h3></div>
+            <textarea class="sql-editor" id="sqlEditor" spellcheck="false">${initialSql}</textarea>
+            <div class="button-row">
+              <button class="btn" id="runQueryButton" type="button">Run Query</button>
+              <button class="btn secondary" id="clearEditorButton" type="button">Clear Editor</button>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="section-header">
+              <h3>Query Results</h3>
+              <button class="btn secondary" id="exportCsvButton" type="button">Export CSV</button>
+            </div>
+            <div class="validation-banner" id="validationBanner">Run a SELECT query to view results.</div>
+            <div class="query-stats" id="queryStats" style="display:none;"></div>
+            <div class="results-wrap"><table id="resultsTable"><tbody><tr><td>No query executed yet.</td></tr></tbody></table></div>
+            <div class="insight-panel" id="insightPanel">
+              <button class="insight-toggle" id="insightToggle" type="button">Insight Feed Available</button>
+              <div class="insight-content" id="insightContent"></div>
+            </div>
+          </div>
+        </div>
+      `;
+      document.getElementById("runQueryButton").addEventListener("click", runQuery);
+      document.getElementById("clearEditorButton").addEventListener("click", clearEditor);
+      document.getElementById("exportCsvButton").addEventListener("click", exportCsv);
+      document.getElementById("insightToggle").addEventListener("click", toggleInsightPanel);
+    }
+
+    async function runQuery() {
+      const sql = document.getElementById("sqlEditor").value.trim();
+      const validation = validateSql(sql);
+      if (!validation.ok) {
+        setValidation(validation.message, "error");
+        renderStats(null);
+        return;
+      }
+
+      const started = performance.now();
+      try {
+        const result = await api.executeQuery(sql);
+        const elapsed = ((performance.now() - started) / 1000).toFixed(2);
+        const timestamp = new Date().toLocaleString("en-IN", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
+        state.lastResults = result.rows;
+        state.lastColumns = result.columns;
+        state.lastStats = { rows: result.rows.length, time: `${elapsed} sec`, date: timestamp };
+        setValidation("Query Executed Successfully", "success");
+        renderStats(state.lastStats);
+        renderResults(result.columns, result.rows);
+        renderInsights(result.insights || []);
+        saveQueryHistory(sql, state.lastStats);
+      } catch (error) {
+        setValidation("Query Execution Failed", "error");
+      }
+    }
+
+    function validateSql(sql) {
+      if (!sql) return { ok: false, message: "SQL Syntax Error" };
+      const normalized = sql.replace(/--.*$/gm, "").trim().toLowerCase();
+      if (!normalized.startsWith("select")) return { ok: false, message: "Only SELECT statements are allowed" };
+      if (/(insert|update|delete|drop|alter|truncate|create)\\s+/i.test(normalized)) {
+        return { ok: false, message: "Only SELECT statements are allowed" };
+      }
+      if (!normalized.includes("from")) return { ok: false, message: "SQL Syntax Error" };
+      return { ok: true, message: "" };
+    }
+
+    function setValidation(message, type) {
+      const banner = document.getElementById("validationBanner");
+      banner.textContent = type === "success" ? `✓ ${message}` : `✕ ${message}`;
+      banner.className = `validation-banner ${type}`;
+    }
+
+    function renderStats(stats) {
+      const container = document.getElementById("queryStats");
+      if (!stats) {
+        container.style.display = "none";
+        container.innerHTML = "";
+        return;
+      }
+      container.style.display = "grid";
+      container.innerHTML = `
+        <div class="stat"><span>Rows Returned</span><strong>${stats.rows}</strong></div>
+        <div class="stat"><span>Execution Time</span><strong>${stats.time}</strong></div>
+        <div class="stat"><span>Execution Date</span><strong>${stats.date}</strong></div>
+      `;
+    }
+
+    function renderResults(columns, rows) {
+      const headers = columns.map(column => `<th>${column}</th>`).join("");
+      const body = rows.map(row => `<tr>${columns.map(column => `<td>${row[column] ?? ""}</td>`).join("")}</tr>`).join("");
+      document.getElementById("resultsTable").innerHTML = `<thead><tr>${headers}</tr></thead><tbody>${body}</tbody>`;
+    }
+
+    function renderInsights(insights) {
+      if (!insights || !insights.length) return;
+      const panel = document.getElementById("insightPanel");
+      panel.classList.remove("open");
+      document.getElementById("insightToggle").textContent = "▲ Insight Feed";
+      document.getElementById("insightContent").innerHTML = insights.map(item => `
+        <div class="insight-item" data-insight-action="${item.action}">
+          <strong>${item.title}</strong><br>${item.value}
+        </div>
+      `).join("");
+      document.querySelectorAll(".insight-item").forEach(item => {
+        item.addEventListener("click", () => openInsightDetail(item.dataset.insightAction, item.innerText));
+      });
+    }
+
+    function toggleInsightPanel() {
+      const panel = document.getElementById("insightPanel");
+      panel.classList.toggle("open");
+      document.getElementById("insightToggle").textContent = panel.classList.contains("open") ? "▼ Insight Feed" : "▲ Insight Feed";
+    }
+
+    function openInsightDetail(action, label) {
+      const rows = [
+        { analysis: "Diagnosis Trend Analysis", focus: label.split("\\n")[0], observation: "Trend requires follow-up segmentation by time, age, and department." },
+        { analysis: "Recommended Investigation Area", focus: action, observation: "Run a focused SELECT query to validate this pattern." }
+      ];
+      state.lastColumns = ["analysis", "focus", "observation"];
+      state.lastResults = rows;
+      renderResults(state.lastColumns, rows);
+      showToast("Insight detail loaded into results area");
+    }
+
+    function clearEditor() {
+      document.getElementById("sqlEditor").value = "";
+      showToast("SQL editor cleared");
+    }
+
+    function exportCsv() {
+      if (!state.lastResults.length || !state.lastColumns.length) {
+        showToast("Run a query before exporting CSV");
+        return;
+      }
+      const csv = [
+        state.lastColumns.join(","),
+        ...state.lastResults.map(row => state.lastColumns.map(column => `"${String(row[column] ?? "").replace(/"/g, '""')}"`).join(","))
+      ].join("\r\n");
+      const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+      const link = document.createElement("a");
+      link.href = URL.createObjectURL(blob);
+      link.download = "clinical-query-results.csv";
+      link.click();
+      URL.revokeObjectURL(link.href);
+      showToast("CSV export prepared");
+    }
+
+    function saveQueryHistory(sql, stats) {
+      state.queryHistory.unshift({
+        label: "Query 1",
+        sql,
+        rows: stats.rows,
+        time: stats.time,
+        date: stats.date
+      });
+      state.queryHistory = state.queryHistory.slice(0, 5).map((item, index) => ({ ...item, label: `Query ${index + 1}` }));
+    }
+
+    function loadQueryHistory() {
+      const latest = state.queryHistory[0];
+      document.getElementById("section-history").innerHTML = `
+        <div class="grid">
+          <div class="card span-4">
+            <div class="section-header"><h3>Last Executed Query</h3></div>
+            <div class="mini-card"><span>Rows Returned</span><strong>${latest.rows}</strong></div>
+            <div class="mini-card" style="margin-top:10px;"><span>Execution Time</span><strong>${latest.time}</strong></div>
+            <div class="mini-card" style="margin-top:10px;"><span>Execution Date</span><strong>${latest.date}</strong></div>
+          </div>
+          <div class="card span-8">
+            <div class="section-header"><h3>Recent Queries</h3></div>
+            <div class="history-list">
+              ${state.queryHistory.map((item, index) => `
+                <article class="history-item" data-query-index="${index}">
+                  <strong>${item.label}</strong>
+                  <p class="history-query">${item.sql}</p>
+                </article>
+              `).join("")}
+            </div>
+          </div>
+        </div>
+      `;
+      document.querySelectorAll(".history-item").forEach(item => {
+        item.addEventListener("click", () => loadHistoryQuery(Number(item.dataset.queryIndex)));
+      });
+    }
+
+    function loadHistoryQuery(index) {
+      state.pendingWorkbenchQuery = state.queryHistory[index].sql;
+      activateSection("workbench");
+      showToast("Query loaded into Analytics Workbench");
+    }
+
+    async function loadDataOverview() {
+      const cards = await api.getDataOverview();
+      document.getElementById("section-overview").innerHTML = `
+        <div class="grid">
+          ${cards.map(card => `
+            <article class="card dataset-card span-3">
+              <p>${card.label}</p>
+              <strong>${card.value}</strong>
+            </article>
+          `).join("")}
+        </div>
+      `;
+    }
+
+    async function submitLogout() {
+      try {
+        await fetch("/api/auth/logout", { method: "POST" });
+      } catch (err) {
+        console.error(err);
+      }
+      window.location.href = "/";
+    }
+
+    function bindEvents() {
+      document.getElementById("navToggleBtn")?.addEventListener("click", () => {
+        document.querySelector(".app-shell").classList.toggle("collapsed");
+      });
+
+      document.getElementById("sidebarNav").addEventListener("click", event => {
+        const button = event.target.closest(".nav-button");
+        if (button) activateSection(button.dataset.section);
+      });
+      document.getElementById("profileToggle").addEventListener("click", () => {
+        document.getElementById("profileCard").classList.toggle("collapsed");
+      });
+      document.getElementById("settingsButton").addEventListener("click", () => showToast("Profile settings workflow prepared"));
+      document.getElementById("logoutButton").addEventListener("click", submitLogout);
+    }
+
+    function initializeAnalystDashboard() {
+      bindEvents();
+      loadHome();
+    }
+
+    document.addEventListener("DOMContentLoaded", initializeAnalystDashboard);
+  </script>
+</body>
+
+</html>

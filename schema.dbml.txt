@@ -1,0 +1,124 @@
+// Use DBML to define your database structure
+// Docs: https://dbml.dbdiagram.io/docs
+
+Table Patient {
+  Patient_ID int [pk]
+  Full_Name varchar
+  Gender varchar
+  Date_of_Birth date
+  Blood_Group varchar
+  Phone_Number varchar
+  Address varchar
+  Registration_Date date
+}
+
+Table Department {
+  Department_ID int [pk]
+  Department_Name varchar
+  Department_Location varchar
+}
+
+Table Doctor {
+  Doctor_ID int [pk]
+  Full_Name varchar
+  Specialization varchar
+  Phone_Number varchar
+  Email varchar
+  Department_ID int [ref: > Department.Department_ID]
+}
+
+Table Nurse {
+  Nurse_ID int [pk]
+  Full_Name varchar
+  Phone_Number varchar
+  Department_ID int [ref: > Department.Department_ID]
+  Shift_Timing varchar
+}
+
+Table Appointment {
+  Appointment_ID int [pk]
+  Patient_ID int [ref: > Patient.Patient_ID]
+  Doctor_ID int [ref: > Doctor.Doctor_ID]
+  Appointment_Date date
+  Appointment_Time time
+  Appointment_Status varchar
+}
+
+Table Diagnosis {
+  Diagnosis_ID int [pk]
+  Patient_ID int [ref: > Patient.Patient_ID]
+  Doctor_ID int [ref: > Doctor.Doctor_ID]
+  Diagnosis_Name varchar
+  Symptoms text
+  Diagnosis_Date date
+  Clinical_Notes text
+}
+
+Table Prescription {
+  Prescription_ID int [pk]
+  Diagnosis_ID int [ref: > Diagnosis.Diagnosis_ID]
+  Patient_ID int [ref: > Patient.Patient_ID]
+  Doctor_ID int [ref: > Doctor.Doctor_ID]
+  Medication_Name varchar
+  Dosage varchar
+  Frequency varchar
+  Duration varchar
+}
+
+Table Lab_Test {
+  Test_ID int [pk]
+  Patient_ID int [ref: > Patient.Patient_ID]
+  Doctor_ID int [ref: > Doctor.Doctor_ID]
+  Test_Name varchar
+  Test_Date date
+  Test_Status varchar
+}
+
+Table Lab_Report {
+  Report_ID int [pk]
+  Test_ID int [ref: > Lab_Test.Test_ID]
+  Technician_ID int [ref: > User_Account.User_ID]
+  Result_Summary text
+  Report_Date date
+  Remarks text
+}
+
+Table Vital_Signs {
+  Vital_ID int [pk]
+  Patient_ID int [ref: > Patient.Patient_ID]
+  Nurse_ID int [ref: > Nurse.Nurse_ID]
+  Temperature decimal
+  Blood_Pressure varchar
+  Heart_Rate int
+  Recorded_Date date
+}
+
+Table Billing {
+  Bill_ID int [pk]
+  Patient_ID int [ref: > Patient.Patient_ID]
+  Billing_Date date
+  Total_Amount decimal
+  Payment_Status varchar
+}
+
+Table User_Role {
+  Role_ID int [pk]
+  Role_Name varchar
+  Role_Description text
+}
+
+Table User_Account {
+  User_ID int [pk]
+  Username varchar
+  Password_Hash varchar
+  Role_ID int [ref: > User_Role.Role_ID]
+  Account_Status varchar
+}
+
+Table Audit_Log {
+  Log_ID int [pk]
+  User_ID int [ref: > User_Account.User_ID]
+  Action_Performed text
+  Affected_Table varchar
+  Action_Time datetime
+}

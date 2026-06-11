@@ -1,0 +1,1234 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Smart EHR Nurse Dashboard</title>
+  <style>
+    :root {
+      --bg: #f5f8fa;
+      --panel: #ffffff;
+      --ink: #17212b;
+      --muted: #617083;
+      --line: #dbe4ea;
+      --brand: #0f766e;
+      --brand-dark: #0b5f59;
+      --accent: #2563eb;
+      --warning: #b45309;
+      --danger: #b91c1c;
+      --ok: #15803d;
+      --sidebar: #102026;
+      --shadow: 0 12px 30px rgba(15, 23, 42, 0.08);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: Inter, Segoe UI, Roboto, Arial, sans-serif;
+      color: var(--ink);
+      background: var(--bg);
+    }
+
+    .app-shell {
+      min-height: 100vh;
+      display: grid;
+      grid-template-columns: 280px 1fr;
+    }
+
+    .sidebar {
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      background: #102026;
+      color: #e6f2f1;
+      padding: 22px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      overflow-y: auto;
+      scrollbar-width: none;
+    }
+
+    .brand {
+      position: relative;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 8px 10px 18px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+    }
+
+    .brand-mark {
+      width: 42px;
+      height: 42px;
+      display: grid;
+      place-items: center;
+      border-radius: 8px;
+      background: var(--brand);
+      font-weight: 800;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 18px;
+      letter-spacing: 0;
+    }
+
+    .brand p {
+      margin: 2px 0 0;
+      color: #a8c4c0;
+      font-size: 12px;
+    }
+
+    .nav {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .nav-button,
+    .profile-toggle {
+      width: 100%;
+      border: 0;
+      border-radius: 8px;
+      background: transparent;
+      color: #c9ddda;
+      padding: 12px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font: inherit;
+      font-size: 14px;
+      text-align: left;
+      cursor: pointer;
+    }
+
+    .nav-button:hover,
+    .nav-button.active,
+    .profile-toggle:hover {
+      background: rgba(15, 118, 110, 0.28);
+      color: #ffffff;
+    }
+
+    .nav-icon {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      display: grid;
+      place-items: center;
+      background: rgba(255, 255, 255, 0.09);
+      font-size: 13px;
+      flex: 0 0 auto;
+    }
+
+    .profile-panel {
+      margin-top: auto;
+      border-top: 1px solid rgba(255, 255, 255, 0.12);
+      padding-top: 14px;
+    }
+
+    .profile-card {
+      display: grid;
+      gap: 10px;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.07);
+      padding: 12px;
+    }
+
+    .profile-card.collapsed .profile-details {
+      display: none;
+    }
+
+    .profile-name {
+      margin: 0;
+      font-weight: 800;
+      color: #ffffff;
+    }
+
+    .profile-meta {
+      margin: 2px 0 0;
+      color: #b9d2cf;
+      font-size: 12px;
+    }
+
+    .profile-details {
+      display: grid;
+      gap: 8px;
+      color: #b9d2cf;
+      font-size: 13px;
+    }
+
+    .logout-button,
+    .settings-button {
+      width: 100%;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 8px;
+      padding: 10px 12px;
+      font: inherit;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .logout-button {
+      background: #f8fafc;
+      color: #102026;
+    }
+
+    .settings-button {
+      background: transparent;
+      color: #e6f2f1;
+    }
+
+    .main {
+      min-width: 0;
+      padding: 26px;
+    }
+
+    .workspace-header {
+      display: flex;
+      justify-content: space-between;
+      gap: 16px;
+      align-items: center;
+      margin-bottom: 20px;
+    }
+
+    .workspace-header h2 {
+      margin: 0;
+      font-size: 26px;
+      letter-spacing: 0;
+    }
+
+    .workspace-header p {
+      margin: 5px 0 0;
+      color: var(--muted);
+    }
+
+    .search {
+      width: min(360px, 100%);
+      padding: 11px 12px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: var(--panel);
+    }
+
+    .content-section {
+      display: none;
+    }
+
+    .content-section.active {
+      display: block;
+    }
+
+    .loading {
+      display: grid;
+      gap: 12px;
+    }
+
+    .skeleton {
+      min-height: 72px;
+      border-radius: 8px;
+      background: linear-gradient(90deg, #edf2f5, #f8fafb, #edf2f5);
+      background-size: 220% 100%;
+      animation: shimmer 900ms infinite linear;
+    }
+
+    @keyframes shimmer {
+      from {
+        background-position: 120% 0;
+      }
+
+      to {
+        background-position: -120% 0;
+      }
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(12, 1fr);
+      gap: 16px;
+    }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      box-shadow: var(--shadow);
+      padding: 18px;
+    }
+
+    .span-3 {
+      grid-column: span 3;
+    }
+
+    .span-4 {
+      grid-column: span 4;
+    }
+
+    .span-5 {
+      grid-column: span 5;
+    }
+
+    .span-6 {
+      grid-column: span 6;
+    }
+
+    .span-7 {
+      grid-column: span 7;
+    }
+
+    .span-8 {
+      grid-column: span 8;
+    }
+
+    .span-12 {
+      grid-column: span 12;
+    }
+
+    .section-header {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+
+    .section-header h3 {
+      margin: 0;
+      font-size: 18px;
+    }
+
+    .kpi-card {
+      cursor: pointer;
+      transition: transform 120ms ease, border-color 120ms ease;
+    }
+
+    .kpi-card:hover {
+      transform: translateY(-1px);
+      border-color: rgba(15, 118, 110, 0.5);
+    }
+
+    .kpi-title {
+      color: var(--muted);
+      font-size: 13px;
+      margin: 0 0 10px;
+    }
+
+    .kpi-value {
+      margin: 0;
+      font-size: 30px;
+      font-weight: 800;
+    }
+
+    .kpi-note {
+      margin: 10px 0 0;
+      color: var(--ok);
+      font-size: 13px;
+    }
+
+    .table-tools {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    .table-search,
+    .filter-select {
+      min-width: 180px;
+      padding: 9px 10px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #fff;
+      font: inherit;
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 760px;
+    }
+
+    th,
+    td {
+      padding: 12px 10px;
+      border-bottom: 1px solid var(--line);
+      text-align: left;
+      font-size: 14px;
+      white-space: nowrap;
+    }
+
+    th {
+      color: var(--muted);
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      background: #f8fafb;
+      cursor: pointer;
+    }
+
+    tr[data-row-index] {
+      cursor: pointer;
+    }
+
+    tr[data-row-index]:hover {
+      background: #f8fafb;
+    }
+
+    .status {
+      display: inline-flex;
+      align-items: center;
+      padding: 4px 8px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 800;
+      background: #e8eef2;
+    }
+
+    .status.ok {
+      color: var(--ok);
+      background: #dcfce7;
+    }
+
+    .status.warning {
+      color: var(--warning);
+      background: #fef3c7;
+    }
+
+    .status.danger {
+      color: var(--danger);
+      background: #fee2e2;
+    }
+
+    .status.info {
+      color: var(--accent);
+      background: #dbeafe;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    label {
+      display: grid;
+      gap: 6px;
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 800;
+    }
+
+    input,
+    select,
+    textarea {
+      width: 100%;
+      padding: 10px 11px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      font: inherit;
+      color: var(--ink);
+      background: #fff;
+    }
+
+    textarea {
+      min-height: 96px;
+      resize: vertical;
+    }
+
+    .full {
+      grid-column: 1 / -1;
+    }
+
+    .button-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      border: 0;
+      border-radius: 8px;
+      padding: 10px 13px;
+      background: var(--brand);
+      color: #fff;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .btn.secondary {
+      color: var(--ink);
+      background: #e8eef2;
+    }
+
+    .activity-list {
+      display: grid;
+      gap: 12px;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    .activity-list li {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      border-bottom: 1px solid var(--line);
+      padding-bottom: 12px;
+      color: var(--muted);
+    }
+
+    .activity-list strong {
+      color: var(--ink);
+    }
+
+    .detail-panel {
+      margin-top: 16px;
+      border-left: 4px solid var(--brand);
+      background: #f8fafb;
+      border-radius: 8px;
+      padding: 14px;
+      color: var(--muted);
+    }
+
+    .timeline {
+      display: grid;
+      gap: 12px;
+    }
+
+    .timeline-item {
+      display: grid;
+      grid-template-columns: 86px 1fr;
+      gap: 12px;
+      border-bottom: 1px solid var(--line);
+      padding-bottom: 12px;
+      color: var(--muted);
+    }
+
+    .timeline-item strong {
+      color: var(--ink);
+    }
+
+    .toast {
+      position: fixed;
+      right: 18px;
+      bottom: 18px;
+      background: #102026;
+      color: #fff;
+      padding: 12px 14px;
+      border-radius: 8px;
+      box-shadow: var(--shadow);
+      opacity: 0;
+      transform: translateY(8px);
+      pointer-events: none;
+      transition: opacity 160ms ease, transform 160ms ease;
+      z-index: 20;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* Sidebar Collapsed State */
+    .app-shell.collapsed {
+      grid-template-columns: 60px 1fr;
+    }
+
+    .app-shell.collapsed .sidebar {
+      padding: 22px 10px;
+    }
+
+    .app-shell.collapsed .brand {
+      padding: 8px 0 18px;
+      justify-content: center;
+      border: none;
+    }
+
+    .app-shell.collapsed .brand>div,
+    .app-shell.collapsed .brand-mark,
+    .app-shell.collapsed .nav,
+    .app-shell.collapsed .profile-panel,
+    .app-shell.collapsed .sidebar-footer {
+      display: none;
+    }
+
+    @media (max-width: 980px) {
+      .app-shell {
+        grid-template-columns: 1fr;
+      }
+
+      .sidebar {
+        position: relative;
+        height: auto;
+      }
+
+      .nav {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .span-3,
+      .span-4,
+      .span-5,
+      .span-6,
+      .span-7,
+      .span-8 {
+        grid-column: span 12;
+      }
+
+      .workspace-header {
+        align-items: flex-start;
+        flex-direction: column;
+      }
+    }
+
+    @media (max-width: 620px) {
+      .main {
+        padding: 16px;
+      }
+
+      .nav {
+        grid-template-columns: 1fr;
+      }
+
+      .form-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .workspace-header h2 {
+        font-size: 22px;
+      }
+
+      .kpi-value {
+        font-size: 24px;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div class="brand">
+        <button id="navToggleBtn"
+          style="position: absolute; right: 0; background: none; border: none; cursor: pointer; color: #e6f2f1; padding: 4px; display: grid; place-items: center;"
+          aria-label="Toggle Navigation">
+          <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none"
+            stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="3" y1="12" x2="21" y2="12"></line>
+            <line x1="3" y1="6" x2="21" y2="6"></line>
+            <line x1="3" y1="18" x2="21" y2="18"></line>
+          </svg>
+        </button>
+        <div class="brand-mark">H+</div>
+        <div>
+          <h1>Nurse</h1>
+        </div>
+      </div>
+
+      <nav class="nav" aria-label="Nurse dashboard navigation" id="sidebarNav">
+        <button class="nav-button active" data-section="home"><span class="nav-icon">H</span>Home</button>
+        <button class="nav-button" data-section="patients"><span class="nav-icon">P</span>Patients</button>
+        <button class="nav-button" data-section="vitals"><span class="nav-icon">V</span>Vital Signs</button>
+        <button class="nav-button" data-section="medications"><span class="nav-icon">M</span>Medication
+          Tracking</button>
+        <button class="nav-button" data-section="shift"><span class="nav-icon">S</span>Shift Management</button>
+      </nav>
+
+      <section class="profile-panel" aria-label="Nurse profile">
+        <button class="profile-toggle" id="profileToggle" type="button">
+          <span class="nav-icon">NR</span>
+          <span>Nurse Profile</span>
+        </button>
+        <div class="profile-card" id="profileCard">
+          <div>
+            <p class="profile-name">Nurse Meera Iyer</p>
+            <p class="profile-meta">Nurse - Day Shift</p>
+          </div>
+          <div class="profile-details">
+            <button class="settings-button" id="settingsButton" type="button">Profile Settings</button>
+            <button class="logout-button" id="logoutButton" type="button">Logout</button>
+          </div>
+        </div>
+      </section>
+    </aside>
+
+    <main class="main">
+      <header class="workspace-header">
+        <div style="display: flex; align-items: center; gap: 16px;">
+          <div>
+            <h2 id="pageTitle">Home</h2>
+          </div>
+        </div>
+        <input class="search" id="globalSearch" type="search"
+          placeholder="Search assigned patients, vitals, medication..." />
+      </header>
+
+      <section id="section-home" class="content-section active"></section>
+      <section id="section-patients" class="content-section"></section>
+      <section id="section-vitals" class="content-section"></section>
+      <section id="section-medications" class="content-section"></section>
+      <section id="section-shift" class="content-section"></section>
+    </main>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    const state = {
+      currentSection: "home",
+      selectedPatient: null,
+      tableState: {},
+      pageMeta: {
+        home: ["Home", "Shift overview, assigned patients, and next care tasks."],
+        patients: ["Patients", "Monitor assigned patients and recent observations."],
+        vitals: ["Vital Signs", "Select a patient, record vitals, and save shift entries."],
+        medications: ["Medication Tracking", "Track pending, administered, and overdue medications."],
+        shift: ["Shift Management", "Review shift timing, task timeline, and completed logs."]
+      }
+    };
+
+    const api = {
+      async getHomeData() {
+        const res = await fetch("/api/nurse/home-data");
+        const data = await res.json();
+        return {
+          kpis: data.kpis,
+          patients: (data.patients || []).map(p => ({ patient: p.name, ward: "Ward", condition: p.status || "Stable", priority: "Normal" })),
+          queue: (data.patients || []).slice(0, 3).map(p => ({ title: `Next patient`, meta: `${p.name} - ${p.time}`, time: p.time }))
+        };
+      },
+      async getPatients() {
+        const res = await fetch("/api/nurse/patients");
+        const data = await res.json();
+        return data.map(p => ({ id: p.id, name: p.name, patient: p.name, age: p.Date_of_Birth ? Math.floor((Date.now() - new Date(p.Date_of_Birth)) / 31557600000) : "", gender: p.gender, condition: "Stable", doctor: "Care Team", room: `Ward-${p.id}` }));
+      },
+      async getVitals() {
+        const res = await fetch("/api/nurse/vitals");
+        const data = await res.json();
+        return {
+          entries: data.map(v => ({ patient: v.patient, temperature: v.temp ? `${v.temp} °F` : "—", bp: v.bp, heartRate: v.pulse, time: v.date, status: Number(v.temp) > 100.4 ? "Critical" : "Stable" }))
+        };
+      },
+      async getMedications() {
+        const res = await fetch("/api/nurse/medications");
+        const data = await res.json();
+        return data.map(m => ({ patient: m.patient, medication: m.medication, dosage: m.dosage, time: m.frequency || "", status: "Pending" }));
+      },
+      async getShiftData() {
+        const res = await fetch("/api/nurse/shift-data");
+        return res.json();
+      }
+    };
+
+    function statusClass(value) {
+      const text = String(value).toLowerCase();
+      if (text.includes("critical") || text.includes("overdue")) return "danger";
+      if (text.includes("pending") || text.includes("watch") || text.includes("observation") || text.includes("high")) return "warning";
+      if (text.includes("stable") || text.includes("administered") || text.includes("active")) return "ok";
+      return "info";
+    }
+
+    function showToast(message) {
+      const toast = document.getElementById("toast");
+      toast.textContent = message;
+      toast.classList.add("show");
+      window.setTimeout(() => toast.classList.remove("show"), 2200);
+    }
+
+    function showLoading(sectionId) {
+      document.getElementById(`section-${sectionId}`).innerHTML = `
+        <div class="loading">
+          <div class="skeleton"></div>
+          <div class="skeleton"></div>
+          <div class="skeleton"></div>
+        </div>
+      `;
+    }
+
+    function renderKpiCards(items, filterTarget) {
+      return `<div class="grid">${items.map(item => `
+        <article class="card kpi-card span-3" data-filter-target="${filterTarget || ""}" data-filter-value="${item.filter || item.label}">
+          <p class="kpi-title">${item.label}</p>
+          <p class="kpi-value">${item.value}</p>
+          <p class="kpi-note">${item.note}</p>
+        </article>
+      `).join("")}</div>`;
+    }
+
+    function renderActivity(items) {
+      return `<ul class="activity-list">${items.map(item => `
+        <li><span><strong>${item.title}</strong><br>${item.meta}</span><span>${item.time || ""}</span></li>
+      `).join("")}</ul>`;
+    }
+
+    function renderTimeline(items) {
+      return `<div class="timeline">${items.map(item => `
+        <div class="timeline-item"><strong>${item.time}</strong><span><strong>${item.title}</strong><br>${item.meta}</span></div>
+      `).join("")}</div>`;
+    }
+
+    function getCount(rows, key, value) {
+      return rows.filter(row => String(row[key]).toLowerCase() === String(value).toLowerCase()).length;
+    }
+
+    function tableControls(tableId, placeholder, filterOptions = []) {
+      const filterMarkup = filterOptions.length ? `
+        <select class="filter-select" data-filter-table="${tableId}">
+          <option value="">All statuses</option>
+          ${filterOptions.map(option => `<option value="${option}">${option}</option>`).join("")}
+        </select>
+      ` : "";
+      return `
+        <div class="table-tools">
+          <input class="table-search" data-search-table="${tableId}" type="search" placeholder="${placeholder}">
+          ${filterMarkup}
+        </div>
+      `;
+    }
+
+    function renderTable(tableId, rows, columns, options = {}) {
+      state.tableState[tableId] ||= { rows, columns, query: "", sortKey: null, sortDirection: "asc", filterKey: null, filterValue: "" };
+      const tableState = state.tableState[tableId];
+      tableState.rows = rows;
+      tableState.columns = columns;
+      tableState.onRowClick = options.onRowClick;
+      drawTable(tableId);
+    }
+
+    function drawTable(tableId) {
+      const tableState = state.tableState[tableId];
+      let rows = [...tableState.rows];
+      const query = tableState.query.toLowerCase();
+
+      if (tableState.filterKey && tableState.filterValue) {
+        rows = rows.filter(row => String(row[tableState.filterKey]).toLowerCase() === tableState.filterValue.toLowerCase());
+      }
+
+      if (query) {
+        rows = rows.filter(row => Object.values(row).some(value => String(value).toLowerCase().includes(query)));
+      }
+
+      if (tableState.sortKey) {
+        rows.sort((a, b) => {
+          const left = String(a[tableState.sortKey] ?? "");
+          const right = String(b[tableState.sortKey] ?? "");
+          return tableState.sortDirection === "asc" ? left.localeCompare(right) : right.localeCompare(left);
+        });
+      }
+
+      const headers = tableState.columns.map(column => `<th data-table="${tableId}" data-sort="${column.key}">${column.label}</th>`).join("");
+      const body = rows.map((row, index) => {
+        const cells = tableState.columns.map(column => {
+          const value = row[column.key] ?? "";
+          const badge = ["status", "condition", "priority"].includes(column.key);
+          return `<td>${badge ? `<span class="status ${statusClass(value)}">${value}</span>` : value}</td>`;
+        }).join("");
+        return `<tr data-table="${tableId}" data-row-index="${index}">${cells}</tr>`;
+      }).join("");
+
+      document.getElementById(tableId).innerHTML = `<thead><tr>${headers}</tr></thead><tbody>${body}</tbody>`;
+      tableState.visibleRows = rows;
+    }
+
+    async function loadHome() {
+      showLoading("home");
+      const data = await api.getHomeData();
+      document.getElementById("section-home").innerHTML = `
+        ${renderKpiCards(data.kpis)}
+        <div class="grid" style="margin-top:16px;">
+          <div class="card span-12">
+            <div class="section-header"><h3>Shift Activity Summary</h3></div>
+            ${renderActivity([
+        { title: "Tasks completed today", meta: "21 clinical support tasks closed", time: "Now" },
+        { title: "Recent vitals", meta: "3 entries recorded this hour", time: "10:05" },
+        { title: "Medication actions", meta: "1 administered, 3 pending soon", time: "10:10" }
+      ])}
+          </div>
+        </div>
+      `;
+    }
+
+    async function loadPatients() {
+      showLoading("patients");
+      const rows = await api.getPatients();
+      document.getElementById("section-patients").innerHTML = `
+        ${renderKpiCards([
+        { label: "Assigned Patients", value: rows.length, note: "Nurse-scoped records" },
+        { label: "High Priority", value: getCount(rows, "condition", "Critical") + getCount(rows, "condition", "Observation"), note: "Needs close watch" },
+        { label: "Stable Patients", value: getCount(rows, "condition", "Stable"), note: "Routine monitoring" }
+      ])}
+        <div class="grid" style="margin-top:16px;">
+          <div class="card span-12">
+            <div class="section-header"><h3>Patient Monitoring List</h3>${tableControls("patientsTable", "Search patient, room, doctor", ["Stable", "Observation", "Critical"])}</div>
+            <div class="table-wrap"><table id="patientsTable"></table></div>
+            <div class="detail-panel" id="patientPanel">Select a patient to view latest vitals, medication schedule, and care notes.</div>
+          </div>
+          <div class="card span-12">
+            <div class="section-header"><h3>Observation History Summary</h3></div>
+            ${renderActivity(rows.map(row => ({ title: row.patient, meta: `${row.condition} - ${row.room}`, time: row.doctor })))}
+          </div>
+        </div>
+      `;
+      renderTable("patientsTable", rows, [
+        { key: "patient", label: "Patient Name" }, { key: "age", label: "Age" },
+        { key: "gender", label: "Gender" }, { key: "condition", label: "Condition Status" },
+        { key: "doctor", label: "Assigned Doctor" }, { key: "room", label: "Room/Department" }
+      ], { onRowClick: openPatientMonitor });
+    }
+
+    async function loadVitals() {
+      showLoading("vitals");
+      const patients = await api.getPatients();
+      const data = await api.getVitals();
+      const activePatient = state.selectedPatient || patients[0];
+      document.getElementById("section-vitals").innerHTML = `
+        ${renderKpiCards([
+        { label: "Pending Vital Records", value: 6, note: "Assigned patients" },
+        { label: "Completed Vitals Today", value: data.entries.length, note: "Current shift" },
+        { label: "Critical Patients", value: 1, note: "Needs immediate watch" }
+      ])}
+        <div class="grid" style="margin-top:16px;">
+           </div>
+          <div class="card span-12">
+            <div class="section-header"><h3>Vital Input Form</h3></div>
+            <form class="form-grid" id="vitalsForm">
+              <label class="full">Patient<select name="patient_id" id="vitalFormPatientSelect" required><option value="">— Select Patient —</option></select></label>
+              <label>Temperature (°F)<input name="temperature" type="number" step="0.1" required placeholder="98.6"></label>
+              <label>Blood Pressure (mmHg)<input name="bp" required placeholder="120/80"></label>
+              <label>Heart Rate (bpm)<input name="heartRate" type="number" required placeholder="78"></label>
+              <div class="full button-row">
+                <button class="btn" type="submit">Save Vitals Record</button>
+                <button class="btn secondary" type="button" id="updateVitalsButton">Update Existing Record</button>
+                <button class="btn secondary" type="reset">Clear Form</button>
+              </div>
+            </form>
+          </div>
+          <div class="card span-12">
+            <div class="section-header"><h3>Recent Vital Entries</h3>${tableControls("vitalsTable", "Search vital history", ["Stable", "Watch", "Critical"])}</div>
+            <div class="table-wrap"><table id="vitalsTable"></table></div>
+          </div>
+        </div>
+      `;
+      renderTable("vitalsTable", data.entries, [
+        { key: "patient", label: "Patient Name" }, { key: "temperature", label: "Temperature" },
+        { key: "bp", label: "Blood Pressure" }, { key: "heartRate", label: "Heart Rate" },
+        { key: "time", label: "Date" }, { key: "status", label: "Status" }
+      ], { onRowClick: row => { state.selectedVitalId = row.id; showToast(`Vital record ${row.id} selected`); } });
+      document.getElementById("vitalsForm").addEventListener("submit", submitVitals);
+      // Populate form patient select
+      const formSel = document.getElementById("vitalFormPatientSelect");
+      if (formSel) formSel.innerHTML = '<option value="">— Select Patient —</option>' +
+        patients.map(p => `<option value="${p.id}">${p.name} (ID: ${p.id})</option>`).join("");
+      document.getElementById("updateVitalsButton").addEventListener("click", submitVitalsUpdate);
+      
+    }
+
+    async function loadMedications() {
+      showLoading("medications");
+      const rows = await api.getMedications();
+      document.getElementById("section-medications").innerHTML = `
+        ${renderKpiCards([
+        { label: "Pending Medications", value: getCount(rows, "status", "Pending"), note: "Due soon", filter: "Pending" },
+        { label: "Administered Today", value: getCount(rows, "status", "Administered"), note: "Current shift", filter: "Administered" },
+        { label: "Overdue Medications", value: getCount(rows, "status", "Overdue"), note: "Needs attention", filter: "Overdue" }
+      ], "medicationsTable")}
+        <div class="grid" style="margin-top:16px;">
+          <div class="card span-8">
+            <div class="section-header"><h3>Medication Table</h3>${tableControls("medicationsTable", "Search medication or patient", ["Pending", "Administered", "Overdue"])}</div>
+            <div class="table-wrap"><table id="medicationsTable"></table></div>
+            <div class="detail-panel" id="medicationPanel">Select a medication task to view prescription details and status controls.</div>
+          </div>
+          <div class="card span-4">
+            <div class="section-header"><h3>Daily Summary</h3></div>
+            ${renderActivity([
+        { title: "Pending", meta: "2 medication rounds remaining", time: "Today" },
+        { title: "Administered", meta: "1 medication completed", time: "10:00" },
+        { title: "Overdue", meta: "1 overdue medication needs action", time: "Now" }
+      ])}
+          </div>
+        </div>
+      `;
+      renderTable("medicationsTable", rows, [
+        { key: "patient", label: "Patient Name" }, { key: "medication", label: "Medication Name" },
+        { key: "dosage", label: "Dosage" }, { key: "time", label: "Scheduled Time" }, { key: "status", label: "Status" }
+      ], { onRowClick: openMedicationDetail });
+    }
+
+    async function loadShift() {
+      showLoading("shift");
+      const data = await api.getShiftData();
+      document.getElementById("section-shift").innerHTML = `
+        ${renderKpiCards(data.kpis)}
+        <div class="grid" style="margin-top:16px;">
+          <div class="card span-8">
+            <div class="section-header"><h3>Shift Activity Timeline</h3></div>
+            ${renderTimeline(data.timeline)}
+          </div>
+          <div class="card span-4">
+            <div class="section-header"><h3>Shift Notes</h3></div>
+            <form class="form-grid" id="shiftNoteForm">
+              <label class="full">Note<textarea name="note" placeholder="Add shift handoff note or care observation"></textarea></label>
+              <div class="full button-row"><button class="btn" type="submit">Save Shift Note</button></div>
+            </form>
+          </div>
+          <div class="card span-12">
+            <div class="section-header"><h3>Completed Shift Logs</h3></div>
+            ${renderActivity([
+        { title: "Morning vitals round", meta: "Completed for 12 assigned patients", time: "09:30" },
+        { title: "Medication administration", meta: "One overdue item escalated", time: "10:15" },
+        { title: "Patient visits", meta: "4 bedside checks recorded", time: "10:40" }
+      ])}
+          </div>
+        </div>
+      `;
+      document.getElementById("shiftNoteForm").addEventListener("submit", submitShiftNote);
+    }
+
+    function activateSection(sectionName) {
+      state.currentSection = sectionName;
+      state.tableState = {};
+      document.querySelectorAll(".content-section").forEach(section => section.classList.remove("active"));
+      document.getElementById(`section-${sectionName}`).classList.add("active");
+      document.querySelectorAll(".nav-button").forEach(button => {
+        button.classList.toggle("active", button.dataset.section === sectionName);
+      });
+      const [title, subtitle] = state.pageMeta[sectionName];
+      document.getElementById("pageTitle").textContent = title;
+      loadSectionData(sectionName);
+    }
+
+    function loadSectionData(sectionName) {
+      const loaders = {
+        home: loadHome,
+        patients: loadPatients,
+        vitals: loadVitals,
+        medications: loadMedications,
+        shift: loadShift
+      };
+      return loaders[sectionName]?.();
+    }
+
+    function openPatientMonitor(row) {
+      state.selectedPatient = row;
+      const panel = document.getElementById("patientPanel");
+      if (panel) {
+        panel.innerHTML = `
+          <strong>${row.patient}</strong><br>
+          ${row.age || ""} ${row.gender || ""} - ${row.condition}<br>
+          Room: ${row.room || row.ward}. Assigned doctor: ${row.doctor || "Care team"}.
+          <div class="button-row" style="margin-top:12px;">
+            <button class="btn" type="button" onclick="activateSection('vitals')">Record Vitals</button>
+            <button class="btn secondary" type="button" onclick="activateSection('medications')">View Medication</button>
+          </div>
+        `;
+      }
+      showToast(`${row.patient} selected`);
+    }
+
+    function openMedicationDetail(row) {
+      state.selectedMedicationId = row.id;
+      document.getElementById("medicationPanel").innerHTML = `
+        <strong>${row.medication}</strong> for ${row.patient}<br>
+        Dosage: ${row.dosage}. Scheduled time: ${row.time}. Status: ${row.status}.
+        <div class="button-row" style="margin-top:12px;">
+          <button class="btn" type="button" onclick="confirmMedicationAdministered()">Mark as Administered</button>
+          <button class="btn secondary" type="button" onclick="submitViewPrescription()">View Prescription Details</button>
+        </div>
+      `;
+    }
+
+    function getFormData(form) {
+      return Object.fromEntries(new FormData(form).entries());
+    }
+
+    async function submitVitals(event) {
+      event.preventDefault();
+      const form = event.currentTarget;
+      const fd = getFormData(form);
+      const patientId = fd.patient_id || document.getElementById("vitalFormPatientSelect")?.value || state.selectedPatient?.id || document.getElementById("vitalPatientSelect")?.value;
+      try {
+        const res = await fetch("/api/nurse/vitals", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ patient_id: patientId, temperature: fd.temperature, blood_pressure: fd.bp, heart_rate: fd.heartRate })
+        });
+        const data = await res.json();
+        if (data.success) { showToast(`Vitals saved (ID: ${data.vitalId})`); form.reset(); loadSectionData(state.currentSection); }
+        else showToast(data.message || "Save failed");
+      } catch (e) { showToast("Network error"); }
+    }
+
+    async function submitVitalsUpdate() {
+      const vitalsId = state.selectedVitalId;
+      if (!vitalsId) { showToast("No vital record selected — select a row from the table first"); return; }
+      const form = document.getElementById("vitalsForm");
+      if (!form) return;
+      const fd = Object.fromEntries(new FormData(form).entries());
+      try {
+        const res = await fetch(`/api/nurse/vitals/${vitalsId}`, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ temperature: fd.temperature, blood_pressure: fd.bp, heart_rate: fd.heartRate })
+        });
+        const data = await res.json();
+        if (data.success) { showToast("Vitals record updated"); loadSectionData("vitals"); }
+        else showToast(data.message || "Update failed");
+      } catch (e) { showToast("Network error"); }
+    }
+
+    function submitPatientFilter(event) {
+      event.preventDefault();
+      const fd = getFormData(event.currentTarget);
+      const ts = state.tableState["patientsTable"];
+      if (ts) {
+        if (fd.condition) {
+          ts.filterKey = "condition";
+          ts.filterValue = fd.condition;
+        } else {
+          ts.filterKey = null; ts.filterValue = null;
+        }
+        drawTable("patientsTable");
+      }
+      showToast("Filter applied");
+    }
+
+    async function confirmMedicationAdministered() {
+      if (!window.confirm("Mark this medication as administered?")) return;
+      const rxId = state.selectedMedicationId;
+      if (!rxId) { showToast("No medication selected"); return; }
+      try {
+        const res  = await fetch(`/api/nurse/medications/${rxId}/administered`, { method: "PATCH" });
+        const data = await res.json();
+        if (data.success) { showToast("Medication marked as administered"); loadSectionData("medications"); }
+        else showToast(data.message || "Update failed");
+      } catch (e) { showToast("Network error"); }
+    }
+
+    async function submitViewPrescription() {
+      const rxId = state.selectedMedicationId;
+      if (!rxId) { showToast("No medication selected"); return; }
+      try {
+        const res  = await fetch(`/api/nurse/prescriptions/${rxId}`);
+        const data = await res.json();
+        if (data.success) {
+          const rx = data.prescription;
+          document.getElementById("medicationPanel").innerHTML = `
+            <strong>${rx.medication}</strong> for ${rx.patient}<br>
+            Dosage: ${rx.dosage}. Frequency: ${rx.frequency}. Duration: ${rx.duration}.
+          `;
+          showToast("Prescription loaded");
+        } else showToast(data.message || "Not found");
+      } catch (e) { showToast("Network error"); }
+    }
+
+    async function submitShiftNote(event) {
+      event.preventDefault();
+      const fd = getFormData(event.currentTarget);
+      try {
+        const res  = await fetch("/api/nurse/shift-notes", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ note: fd.note })
+        });
+        const data = await res.json();
+        if (data.success) { showToast("Shift note saved"); event.currentTarget.reset(); }
+        else showToast(data.message || "Save failed");
+      } catch (e) { showToast("Network error"); }
+    }
+
+    async function submitLogout() {
+      await fetch("/api/auth/logout", { method: "POST" });
+      window.location.href = "/";
+    }
+
+    function bindEvents() {
+      document.getElementById("navToggleBtn")?.addEventListener("click", () => {
+        document.querySelector(".app-shell").classList.toggle("collapsed");
+      });
+
+      document.getElementById("sidebarNav").addEventListener("click", event => {
+        const button = event.target.closest(".nav-button");
+        if (button) activateSection(button.dataset.section);
+      });
+
+      document.addEventListener("input", event => {
+        const input = event.target.closest("[data-search-table]");
+        if (!input) return;
+        const tableId = input.dataset.searchTable;
+        state.tableState[tableId].query = input.value;
+        drawTable(tableId);
+      });
+
+      document.addEventListener("change", event => {
+        const select = event.target.closest("[data-filter-table]");
+        if (!select) return;
+        const tableId = select.dataset.filterTable;
+        state.tableState[tableId].filterKey = tableId === "patientsTable" ? "condition" : "status";
+        state.tableState[tableId].filterValue = select.value;
+        drawTable(tableId);
+      });
+
+      document.addEventListener("click", event => {
+        const header = event.target.closest("th[data-sort]");
+        if (header) {
+          const tableState = state.tableState[header.dataset.table];
+          tableState.sortDirection = tableState.sortKey === header.dataset.sort && tableState.sortDirection === "asc" ? "desc" : "asc";
+          tableState.sortKey = header.dataset.sort;
+          drawTable(header.dataset.table);
+          return;
+        }
+
+        const row = event.target.closest("tr[data-row-index]");
+        if (row) {
+          const tableState = state.tableState[row.dataset.table];
+          const rowData = tableState.visibleRows[Number(row.dataset.rowIndex)];
+          tableState.onRowClick?.(rowData);
+          return;
+        }
+
+        const kpi = event.target.closest("[data-filter-target]");
+        if (kpi?.dataset.filterTarget) {
+          const tableState = state.tableState[kpi.dataset.filterTarget];
+          if (tableState) {
+            tableState.filterKey = "status";
+            tableState.filterValue = kpi.dataset.filterValue;
+            drawTable(kpi.dataset.filterTarget);
+          }
+        }
+      });
+
+      document.getElementById("profileToggle").addEventListener("click", () => {
+        document.getElementById("profileCard").classList.toggle("collapsed");
+      });
+      document.getElementById("settingsButton").addEventListener("click", () => showToast("Profile settings workflow prepared"));
+      document.getElementById("logoutButton").addEventListener("click", submitLogout);
+      document.getElementById("globalSearch").addEventListener("input", async event => {
+        const q = event.target.value.trim();
+        if (q.length < 2) return;
+        try {
+          const res     = await fetch(`/api/nurse/search?q=${encodeURIComponent(q)}`);
+          const results = await res.json();
+          if (results.length) showToast(`${results.length} result(s) for "${q}"`);
+        } catch (e) {}
+      });
+    }
+
+    function initializeNurseDashboard() {
+      bindEvents();
+      loadHome();
+    }
+
+    document.addEventListener("DOMContentLoaded", initializeNurseDashboard);
+  </script>
+</body>
+
+</html>

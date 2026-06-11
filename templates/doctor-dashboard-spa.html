@@ -1,0 +1,1403 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Smart EHR Doctor Dashboard</title>
+  <style>
+    :root {
+      --bg: #f5f8fa;
+      --panel: #ffffff;
+      --ink: #17212b;
+      --muted: #617083;
+      --line: #dbe4ea;
+      --brand: #0f766e;
+      --brand-dark: #0b5f59;
+      --accent: #2563eb;
+      --warning: #b45309;
+      --danger: #b91c1c;
+      --ok: #15803d;
+      --sidebar: #102026;
+      --shadow: 0 12px 30px rgba(15, 23, 42, 0.08);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: Inter, Segoe UI, Roboto, Arial, sans-serif;
+      color: var(--ink);
+      background: var(--bg);
+    }
+
+    .app-shell {
+      min-height: 100vh;
+      display: grid;
+      grid-template-columns: 280px 1fr;
+    }
+
+    .sidebar {
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      background: #102026;
+      color: #e6f2f1;
+      padding: 22px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      overflow-y: auto;
+      scrollbar-width: none;
+    }
+
+    .brand {
+      position: relative;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 8px 10px 18px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+    }
+
+    .brand-mark {
+      width: 42px;
+      height: 42px;
+      display: grid;
+      place-items: center;
+      border-radius: 8px;
+      background: var(--brand);
+      font-weight: 800;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 18px;
+      letter-spacing: 0;
+    }
+
+    .brand p {
+      margin: 2px 0 0;
+      color: #a8c4c0;
+      font-size: 12px;
+    }
+
+    .nav {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .nav-button,
+    .profile-toggle {
+      width: 100%;
+      border: 0;
+      border-radius: 8px;
+      background: transparent;
+      color: #c9ddda;
+      padding: 12px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font: inherit;
+      font-size: 14px;
+      text-align: left;
+      cursor: pointer;
+    }
+
+    .nav-button:hover,
+    .nav-button.active,
+    .profile-toggle:hover {
+      background: rgba(15, 118, 110, 0.28);
+      color: #ffffff;
+    }
+
+    .nav-icon {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      display: grid;
+      place-items: center;
+      background: rgba(255, 255, 255, 0.09);
+      font-size: 14px;
+      flex: 0 0 auto;
+    }
+
+    .profile-panel {
+      margin-top: auto;
+      border-top: 1px solid rgba(255, 255, 255, 0.12);
+      padding-top: 14px;
+    }
+
+    .profile-card {
+      display: grid;
+      gap: 10px;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.07);
+      padding: 12px;
+    }
+
+    .profile-card.collapsed .profile-details {
+      display: none;
+    }
+
+    .profile-name {
+      margin: 0;
+      font-weight: 800;
+      color: #ffffff;
+    }
+
+    .profile-meta {
+      margin: 2px 0 0;
+      color: #b9d2cf;
+      font-size: 12px;
+    }
+
+    .profile-details {
+      display: grid;
+      gap: 8px;
+      color: #b9d2cf;
+      font-size: 13px;
+    }
+
+    .logout-button,
+    .settings-button {
+      width: 100%;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 8px;
+      padding: 10px 12px;
+      font: inherit;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .logout-button {
+      background: #f8fafc;
+      color: #102026;
+    }
+
+    .settings-button {
+      background: transparent;
+      color: #e6f2f1;
+    }
+
+    .main {
+      min-width: 0;
+      padding: 26px;
+    }
+
+    .workspace-header {
+      display: flex;
+      justify-content: space-between;
+      gap: 16px;
+      align-items: center;
+      margin-bottom: 20px;
+    }
+
+    .workspace-header h2 {
+      margin: 0;
+      font-size: 26px;
+      letter-spacing: 0;
+    }
+
+    .workspace-header p {
+      margin: 5px 0 0;
+      color: var(--muted);
+    }
+
+    .search {
+      width: min(360px, 100%);
+      padding: 11px 12px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: var(--panel);
+    }
+
+    .content-section {
+      display: none;
+    }
+
+    .content-section.active {
+      display: block;
+    }
+
+    .loading {
+      display: grid;
+      gap: 12px;
+    }
+
+    .skeleton {
+      min-height: 72px;
+      border-radius: 8px;
+      background: linear-gradient(90deg, #edf2f5, #f8fafb, #edf2f5);
+      background-size: 220% 100%;
+      animation: shimmer 900ms infinite linear;
+    }
+
+    @keyframes shimmer {
+      from {
+        background-position: 120% 0;
+      }
+
+      to {
+        background-position: -120% 0;
+      }
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(12, 1fr);
+      gap: 16px;
+    }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      box-shadow: var(--shadow);
+      padding: 18px;
+    }
+
+    .span-3 {
+      grid-column: span 3;
+    }
+
+    .span-4 {
+      grid-column: span 4;
+    }
+
+    .span-5 {
+      grid-column: span 5;
+    }
+
+    .span-6 {
+      grid-column: span 6;
+    }
+
+    .span-7 {
+      grid-column: span 7;
+    }
+
+    .span-8 {
+      grid-column: span 8;
+    }
+
+    .span-12 {
+      grid-column: span 12;
+    }
+
+    .section-header {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+
+    .section-header h3 {
+      margin: 0;
+      font-size: 18px;
+    }
+
+    .kpi-card {
+      cursor: pointer;
+      transition: transform 120ms ease, border-color 120ms ease;
+    }
+
+    .kpi-card:hover {
+      transform: translateY(-1px);
+      border-color: rgba(15, 118, 110, 0.5);
+    }
+
+    .kpi-title {
+      color: var(--muted);
+      font-size: 13px;
+      margin: 0 0 10px;
+    }
+
+    .kpi-value {
+      margin: 0;
+      font-size: 30px;
+      font-weight: 800;
+    }
+
+    .kpi-note {
+      margin: 10px 0 0;
+      color: var(--ok);
+      font-size: 13px;
+    }
+
+    .table-tools {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    .table-search,
+    .filter-select {
+      min-width: 180px;
+      padding: 9px 10px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #fff;
+      font: inherit;
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 760px;
+    }
+
+    th,
+    td {
+      padding: 12px 10px;
+      border-bottom: 1px solid var(--line);
+      text-align: left;
+      font-size: 14px;
+      white-space: nowrap;
+    }
+
+    th {
+      color: var(--muted);
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      background: #f8fafb;
+      cursor: pointer;
+    }
+
+    tr[data-row-index] {
+      cursor: pointer;
+    }
+
+    tr[data-row-index]:hover {
+      background: #f8fafb;
+    }
+
+    .status {
+      display: inline-flex;
+      align-items: center;
+      padding: 4px 8px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 800;
+      background: #e8eef2;
+    }
+
+    .status.ok {
+      color: var(--ok);
+      background: #dcfce7;
+    }
+
+    .status.warning {
+      color: var(--warning);
+      background: #fef3c7;
+    }
+
+    .status.danger {
+      color: var(--danger);
+      background: #fee2e2;
+    }
+
+    .status.info {
+      color: var(--accent);
+      background: #dbeafe;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    label {
+      display: grid;
+      gap: 6px;
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 800;
+    }
+
+    input,
+    select,
+    textarea {
+      width: 100%;
+      padding: 10px 11px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      font: inherit;
+      color: var(--ink);
+      background: #fff;
+    }
+
+    textarea {
+      min-height: 96px;
+      resize: vertical;
+    }
+
+    .full {
+      grid-column: 1 / -1;
+    }
+
+    .button-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      border: 0;
+      border-radius: 8px;
+      padding: 10px 13px;
+      background: var(--brand);
+      color: #fff;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .btn.secondary {
+      color: var(--ink);
+      background: #e8eef2;
+    }
+
+    .chart {
+      display: flex;
+      align-items: end;
+      gap: 12px;
+      min-height: 210px;
+      border-left: 1px solid var(--line);
+      border-bottom: 1px solid var(--line);
+      padding: 14px 10px 0;
+    }
+
+    .bar {
+      flex: 1;
+      min-width: 34px;
+      display: grid;
+      align-items: end;
+      gap: 8px;
+      text-align: center;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .bar-fill {
+      border-radius: 8px 8px 0 0;
+      background: linear-gradient(180deg, #18a999, var(--brand-dark));
+      min-height: 16px;
+    }
+
+    .activity-list {
+      display: grid;
+      gap: 12px;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    .activity-list li {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      border-bottom: 1px solid var(--line);
+      padding-bottom: 12px;
+      color: var(--muted);
+    }
+
+    .activity-list strong {
+      color: var(--ink);
+    }
+
+    .context-panel {
+      display: grid;
+      gap: 10px;
+      color: var(--muted);
+    }
+
+    .context-panel strong {
+      color: var(--ink);
+    }
+
+    .detail-panel {
+      margin-top: 16px;
+      border-left: 4px solid var(--brand);
+      background: #f8fafb;
+      border-radius: 8px;
+      padding: 14px;
+      color: var(--muted);
+    }
+
+    .toast {
+      position: fixed;
+      right: 18px;
+      bottom: 18px;
+      background: #102026;
+      color: #fff;
+      padding: 12px 14px;
+      border-radius: 8px;
+      box-shadow: var(--shadow);
+      opacity: 0;
+      transform: translateY(8px);
+      pointer-events: none;
+      transition: opacity 160ms ease, transform 160ms ease;
+      z-index: 20;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* Sidebar Collapsed State */
+    .app-shell.collapsed {
+      grid-template-columns: 60px 1fr;
+    }
+
+    .app-shell.collapsed .sidebar {
+      padding: 22px 10px;
+    }
+
+    .app-shell.collapsed .brand {
+      padding: 8px 0 18px;
+      justify-content: center;
+      border: none;
+    }
+
+    .app-shell.collapsed .brand>div,
+    .app-shell.collapsed .brand-mark,
+    .app-shell.collapsed .nav,
+    .app-shell.collapsed .profile-panel {
+      display: none;
+    }
+
+    @media (max-width: 980px) {
+      .app-shell {
+        grid-template-columns: 1fr;
+      }
+
+      .sidebar {
+        position: relative;
+        height: auto;
+      }
+
+      .nav {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .span-3,
+      .span-4,
+      .span-5,
+      .span-6,
+      .span-7,
+      .span-8 {
+        grid-column: span 12;
+      }
+
+      .workspace-header {
+        align-items: flex-start;
+        flex-direction: column;
+      }
+    }
+
+    @media (max-width: 620px) {
+      .main {
+        padding: 16px;
+      }
+
+      .nav {
+        grid-template-columns: 1fr;
+      }
+
+      .form-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .workspace-header h2 {
+        font-size: 22px;
+      }
+
+      .kpi-value {
+        font-size: 24px;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-mark">H+</div>
+        <div>
+          <h1>Doctor</h1>
+        </div>
+        <button id="navToggleBtn"
+          style="position: absolute; right: 0; background: none; border: none; cursor: pointer; color: #e6f2f1; padding: 4px; display: grid; place-items: center;"
+          aria-label="Toggle Navigation">
+          <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none"
+            stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="3" y1="12" x2="21" y2="12"></line>
+            <line x1="3" y1="6" x2="21" y2="6"></line>
+            <line x1="3" y1="18" x2="21" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+
+      <nav class="nav" aria-label="Doctor dashboard navigation" id="sidebarNav">
+        <button class="nav-button active" data-section="home"><span class="nav-icon">H</span>Home</button>
+        <button class="nav-button" data-section="appointments"><span class="nav-icon">A</span>Appointments</button>
+        <button class="nav-button" data-section="patients"><span class="nav-icon">P</span>Patients</button>
+        <button class="nav-button" data-section="prescriptions"><span class="nav-icon">Rx</span>Prescriptions</button>
+        <button class="nav-button" data-section="labs"><span class="nav-icon">L</span>Lab Module</button>
+      </nav>
+
+      <section class="profile-panel" aria-label="Doctor profile">
+        <button class="profile-toggle" id="profileToggle" type="button">
+          <span class="nav-icon">DR</span>
+          <span>Doctor Profile</span>
+        </button>
+        <div class="profile-card" id="profileCard">
+          <div>
+            <p class="profile-name">Dr. Priya Sharma</p>
+            <p class="profile-meta">Doctor - Cardiology</p>
+          </div>
+          <div class="profile-details">
+            <button class="settings-button" id="settingsButton" type="button">Profile Settings</button>
+            <button class="logout-button" id="logoutButton" type="button">Logout</button>
+          </div>
+        </div>
+      </section>
+    </aside>
+
+    <main class="main">
+      <header class="workspace-header">
+        <div style="display: flex; align-items: center; gap: 16px;">
+          <div>
+            <h2 id="pageTitle">Home</h2>
+          </div>
+        </div>
+        <input class="search" id="globalSearch" type="search" placeholder="Search my patients, appointments, labs..." />
+      </header>
+
+      <section id="section-home" class="content-section active"></section>
+      <section id="section-appointments" class="content-section"></section>
+      <section id="section-patients" class="content-section"></section>
+      <section id="section-prescriptions" class="content-section"></section>
+      <section id="section-labs" class="content-section"></section>
+    </main>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    const state = {
+      currentSection: "home",
+      selectedPatient: null,
+      tableState: {},
+      pageMeta: {
+        home: ["Home", "Clinical workload, upcoming patients, and pending care tasks."],
+        appointments: ["Appointments", "Manage daily consultations and scheduled visits."],
+        patients: ["Patients", "Access doctor-scoped patient records and visit history."],
+        clinical: ["Clinical Work", "Complete diagnosis, notes, and treatment planning."],
+        prescriptions: ["Prescriptions", "Create and manage patient medication workflows."],
+        labs: ["Lab Module", "Track diagnostic tests and reports for assigned patients."]
+      }
+    };
+
+    const api = {
+      async getHomeData() {
+        const res = await fetch("/api/doctor/home-data");
+        return res.json();
+      },
+
+      async getPatients() {
+        const res = await fetch("/api/doctor/patients");
+        return res.json();
+      },
+
+      async getAppointments() {
+        const res = await fetch("/api/doctor/appointments");
+        return res.json();
+      },
+
+      async getClinicalData() {
+        const res = await fetch("/api/doctor/clinical-data");
+        return res.json();
+      },
+
+      async getPrescriptions() {
+        const res = await fetch("/api/doctor/prescriptions");
+        return res.json();
+      },
+
+      async getLabs() {
+        const res = await fetch("/api/doctor/labs");
+        return res.json();
+      }
+    };
+
+    function statusClass(value) {
+      const text = String(value).toLowerCase();
+      if (text.includes("missed") || text.includes("delayed")) return "danger";
+      if (text.includes("pending") || text.includes("draft") || text.includes("today")) return "warning";
+      if (text.includes("completed") || text.includes("active")) return "ok";
+      return "info";
+    }
+
+    function showToast(message) {
+      const toast = document.getElementById("toast");
+      toast.textContent = message;
+      toast.classList.add("show");
+      window.setTimeout(() => toast.classList.remove("show"), 2200);
+    }
+
+    function showLoading(sectionId) {
+      document.getElementById(`section-${sectionId}`).innerHTML = `
+        <div class="loading">
+          <div class="skeleton"></div>
+          <div class="skeleton"></div>
+          <div class="skeleton"></div>
+        </div>
+      `;
+    }
+
+    function renderKpiCards(items, filterTarget) {
+      return `<div class="grid">${items.map(item => `
+        <article class="card kpi-card span-3" data-filter-target="${filterTarget || ""}" data-filter-value="${item.filter || item.label}">
+          <p class="kpi-title">${item.label}</p>
+          <p class="kpi-value">${item.value}</p>
+          <p class="kpi-note">${item.note}</p>
+        </article>
+      `).join("")}</div>`;
+    }
+
+    function renderActivity(items) {
+      return `<ul class="activity-list">${items.map(item => `
+        <li><span><strong>${item.title}</strong><br>${item.meta}</span><span>${item.time || item.date}</span></li>
+      `).join("")}</ul>`;
+    }
+
+    function renderBarChart(items) {
+      const max = Math.max(...items.map(item => item.value), 1);
+      return `<div class="chart">${items.map(item => `
+        <div class="bar">
+          <div class="bar-fill" style="height:${Math.max((item.value / max) * 170, 16)}px"></div>
+          <span>${item.label}</span>
+        </div>
+      `).join("")}</div>`;
+    }
+
+    function renderTable(tableId, rows, columns, options = {}) {
+      state.tableState[tableId] ||= { rows, columns, query: "", sortKey: null, sortDirection: "asc", filterKey: null, filterValue: "" };
+      const tableState = state.tableState[tableId];
+      tableState.rows = rows;
+      tableState.columns = columns;
+      tableState.onRowClick = options.onRowClick;
+      drawTable(tableId);
+    }
+
+    function drawTable(tableId) {
+      const tableState = state.tableState[tableId];
+      let rows = [...tableState.rows];
+      const query = tableState.query.toLowerCase();
+
+      if (tableState.filterKey && tableState.filterValue) {
+        rows = rows.filter(row => String(row[tableState.filterKey]).toLowerCase() === tableState.filterValue.toLowerCase());
+      }
+
+      if (query) {
+        rows = rows.filter(row => Object.values(row).some(value => String(value).toLowerCase().includes(query)));
+      }
+
+      if (tableState.sortKey) {
+        rows.sort((a, b) => {
+          const left = String(a[tableState.sortKey] ?? "");
+          const right = String(b[tableState.sortKey] ?? "");
+          return tableState.sortDirection === "asc" ? left.localeCompare(right) : right.localeCompare(left);
+        });
+      }
+
+      const headers = tableState.columns.map(column => `<th data-table="${tableId}" data-sort="${column.key}">${column.label}</th>`).join("");
+      const body = rows.map((row, index) => {
+        const cells = tableState.columns.map(column => {
+          const value = row[column.key] ?? "";
+          const badge = ["status", "result", "priority"].includes(column.key);
+          return `<td>${badge ? `<span class="status ${statusClass(value)}">${value}</span>` : value}</td>`;
+        }).join("");
+        return `<tr data-table="${tableId}" data-row-index="${index}">${cells}</tr>`;
+      }).join("");
+
+      document.getElementById(tableId).innerHTML = `<thead><tr>${headers}</tr></thead><tbody>${body}</tbody>`;
+      tableState.visibleRows = rows;
+    }
+
+    function tableControls(tableId, placeholder, filterOptions = []) {
+      const filterMarkup = filterOptions.length ? `
+        <select class="filter-select" data-filter-table="${tableId}">
+          <option value="">All statuses</option>
+          ${filterOptions.map(option => `<option value="${option}">${option}</option>`).join("")}
+        </select>
+      ` : "";
+      return `
+        <div class="table-tools">
+          <input class="table-search" data-search-table="${tableId}" type="search" placeholder="${placeholder}">
+          ${filterMarkup}
+        </div>
+      `;
+    }
+
+    function getCount(rows, key, value) {
+      return rows.filter(row => String(row[key]).toLowerCase() === String(value).toLowerCase()).length;
+    }
+
+    async function loadHome() {
+      showLoading("home");
+      const data = await api.getHomeData();
+      document.getElementById("section-home").innerHTML = `
+        ${renderKpiCards(data.kpis)}
+        <div class="grid" style="margin-top:16px;">
+          <div class="card span-12">
+            <div class="section-header"><h3>Today's Appointment List</h3>${data.appointments.length ? `<span class="status warning">Next: ${data.appointments[0].patient}</span>` : ""}</div>
+            ${tableControls("homeAppointmentsTable", "Search today's appointments")}
+            <div class="table-wrap" style="margin-top:12px;"><table id="homeAppointmentsTable"></table></div>
+          </div>
+        </div>
+      `;
+      renderTable("homeAppointmentsTable", data.appointments, [
+        { key: "patient", label: "Patient Name" },
+        { key: "time", label: "Appointment Time" },
+        { key: "status", label: "Status" },
+        { key: "reason", label: "Reason for Visit" }
+      ], { onRowClick: openPatientContext });
+    }
+
+    async function loadAppointments() {
+      showLoading("appointments");
+      const rows = await api.getAppointments();
+      const kpis = [
+        { label: "Today's Appointments", value: getCount(rows, "status", "Today"), note: "Click to filter", filter: "Today" },
+        { label: "Upcoming Appointments", value: getCount(rows, "status", "Upcoming"), note: "Click to filter", filter: "Upcoming" },
+        { label: "Completed Appointments", value: getCount(rows, "status", "Completed"), note: "Click to filter", filter: "Completed" },
+        { label: "Missed Appointments", value: getCount(rows, "status", "Missed"), note: "Click to filter", filter: "Missed" }
+      ];
+      document.getElementById("section-appointments").innerHTML = `
+        ${renderKpiCards(kpis, "appointmentsTable")}
+        <div class="grid" style="margin-top:16px;">
+          <div class="card span-8">
+            <div class="section-header"><h3>Appointment Table</h3>${tableControls("appointmentsTable", "Search patient or reason", ["Today", "Upcoming", "Completed", "Missed"])}</div>
+            <div class="table-wrap"><table id="appointmentsTable"></table></div>
+            <div class="detail-panel" id="appointmentDetail">Select an appointment row to view patient context and appointment actions.</div>
+          </div>
+          <div class="card span-4">
+            <div class="section-header"><h3>Workload Summary</h3></div>
+            ${renderBarChart([{ label: "9 AM", value: 3 }, { label: "11 AM", value: 5 }, { label: "1 PM", value: 2 }, { label: "3 PM", value: 4 }])}
+          </div>
+        </div>
+      `;
+      renderTable("appointmentsTable", rows, [
+        { key: "patient", label: "Patient Name" }, { key: "age", label: "Age" }, { key: "date", label: "Date" },
+        { key: "time", label: "Time" }, { key: "status", label: "Status" }, { key: "reason", label: "Reason for Visit" }
+      ], { onRowClick: openAppointmentDetail });
+    }
+
+    async function loadPatients() {
+      showLoading("patients");
+      const rows = await api.getPatients();
+      document.getElementById("section-patients").innerHTML = `
+        ${renderKpiCards([
+        { label: "Total Patients", value: rows.length, note: "Assigned to doctor" },
+        { label: "Recently Active", value: 3, note: "Last 7 days" },
+        { label: "New Patients", value: 1, note: "Last 7 days" }
+      ])}
+        <div class="grid" style="margin-top:16px;">
+          <div class="card span-8">
+            <div class="section-header"><h3>My Patients</h3>${tableControls("patientsTable", "Search patient, ID, condition")}</div>
+            <div class="table-wrap"><table id="patientsTable"></table></div>
+            <div class="detail-panel" id="patientDetail">Select a patient row to view profile summary, visit history, diagnoses, prescriptions, and labs.</div>
+          </div>
+          <div class="card span-4">
+            <div class="section-header"><h3>Patient Filters</h3></div>
+            <form class="form-grid" id="patientFilterForm">
+              <label class="full">Condition<input name="condition" placeholder="Hypertension, chest pain..."></label>
+              <label class="full">Last visit<select name="visit"><option>Any date</option><option>Last 7 days</option><option>Last 30 days</option></select></label>
+              <div class="full button-row"><button class="btn" type="submit">Apply Filter</button></div>
+            </form>
+          </div>
+          <div class="card span-12">
+            <div class="section-header"><h3>Recent Patient Activity</h3></div>
+            ${renderActivity(rows.map(row => ({ title: row.patient, meta: row.condition, date: row.lastVisit })))}
+          </div>
+        </div>
+      `;
+      renderTable("patientsTable", rows, [
+        { key: "patient", label: "Patient Name" }, { key: "age", label: "Age" }, { key: "gender", label: "Gender" },
+        { key: "lastVisit", label: "Last Visit Date" }, { key: "condition", label: "Condition Summary" }
+      ], { onRowClick: openPatientProfile });
+      document.getElementById("patientFilterForm").addEventListener("submit", submitPatientFilter);
+    }
+
+    async function loadClinical() {
+      showLoading("clinical");
+      const data = await api.getClinicalData();
+      const patients = await api.getPatients();
+      if (!patients || patients.length === 0) { document.getElementById("section-clinical").innerHTML = "<div class='card'><p>No patients found in the system.</p></div>"; return; }
+      const activePatient = state.selectedPatient || patients[0];
+      document.getElementById("section-clinical").innerHTML = `
+        ${renderKpiCards(data.kpis)}
+        <div class="grid" style="margin-top:16px;">
+          <div class="card span-4">
+            <div class="section-header"><h3>Selected Patient</h3></div>
+            <div class="context-panel">
+              <span><strong>${activePatient.patient}</strong></span>
+              <span>Age: ${activePatient.age}</span>
+              <span>ID: ${activePatient.id}</span>
+              <span>Appointment Ref: A-8001</span>
+            </div>
+          </div>
+          <div class="card span-8">
+            <div class="section-header"><h3>Clinical Workspace</h3></div>
+            <form class="form-grid" id="clinicalForm">
+              <label class="full">Diagnosis<input name="diagnosis" required placeholder="Primary diagnosis"></label>
+              <label class="full">Clinical Notes<textarea name="notes" required placeholder="Clinical notes, observations, symptoms"></textarea></label>
+              <label class="full">Treatment Plan<textarea name="plan" required placeholder="Treatment plan and follow-up instructions"></textarea></label>
+              <div class="full button-row">
+                <button class="btn secondary" type="button" id="autosaveClinicalButton">Autosave Draft</button>
+                <button class="btn" type="submit">Submit Clinical Entry</button>
+              </div>
+            </form>
+          </div>
+          <div class="card span-12">
+            <div class="section-header"><h3>Saved Clinical Entries</h3></div>
+            <div class="table-wrap"><table id="clinicalEntriesTable"></table></div>
+          </div>
+        </div>
+      `;
+      renderTable("clinicalEntriesTable", data.entries, [
+        { key: "patient", label: "Patient" }, { key: "item", label: "Entry" },
+        { key: "date", label: "Date" }, { key: "status", label: "Status" }
+      ]);
+      document.getElementById("clinicalForm").addEventListener("submit", submitClinicalEntry);
+      document.getElementById("autosaveClinicalButton").addEventListener("click", autosaveClinicalDraft);
+    }
+
+    async function loadPrescriptions() {
+      showLoading("prescriptions");
+      const rows = await api.getPrescriptions();
+      document.getElementById("section-prescriptions").innerHTML = `
+        ${renderKpiCards([
+        { label: "Today's Prescriptions", value: 6, note: "Created today" },
+        { label: "Pending Prescriptions", value: getCount(rows, "status", "Pending"), note: "Need completion", filter: "Pending" },
+        { label: "Active Medications", value: getCount(rows, "status", "Active"), note: "Across my patients", filter: "Active" }
+      ], "prescriptionsTable")}
+        <div class="grid" style="margin-top:16px;">
+          <div class="card span-8">
+            <div class="section-header"><h3>Prescription Table</h3>${tableControls("prescriptionsTable", "Search medication or patient", ["Active", "Pending", "Completed"])}</div>
+            <div class="table-wrap"><table id="prescriptionsTable"></table></div>
+            <div class="detail-panel" id="prescriptionDetail">Select a prescription row to open details.</div>
+          </div>
+          <div class="card span-4">
+            <div class="section-header"><h3>Create Prescription</h3></div>
+            <form class="form-grid" id="prescriptionForm">
+              <label class="full">Patient<select name="patient_id" id="rxPatientSelect" required><option value="">— Loading patients —</option></select></label>
+              <label class="full">Medication<input name="medication" required placeholder="Medication name"></label>
+              <label>Dosage<input name="dosage" required placeholder="25 mg"></label>
+              <label>Frequency<input name="frequency" required placeholder="Twice daily"></label>
+              <label class="full">Duration<input name="duration" required placeholder="30 days"></label>
+              <div class="full button-row"><button class="btn" type="submit">Create Prescription</button></div>
+            </form>
+          </div>
+        </div>
+      `;
+      renderTable("prescriptionsTable", rows, [
+        { key: "patient", label: "Patient Name" }, { key: "medication", label: "Medication Name" },
+        { key: "dosage", label: "Dosage" }, { key: "frequency", label: "Frequency" },
+        { key: "duration", label: "Duration" }, { key: "status", label: "Status" }
+      ], { onRowClick: openPrescriptionDetail });
+      document.getElementById("prescriptionForm").addEventListener("submit", submitPrescription);
+      // Populate patient dropdown
+      (async () => {
+        try {
+          const res = await fetch("/api/doctor/patients");
+          const patients = await res.json();
+          const sel = document.getElementById("rxPatientSelect");
+          if (sel) sel.innerHTML = '<option value="">— Select Patient —</option>' +
+            patients.map(p => `<option value="${p.id}">${p.patient} (ID: ${p.id})</option>`).join("");
+        } catch(e) {}
+      })();
+    }
+
+    async function loadLabs() {
+      showLoading("labs");
+      const rows = await api.getLabs();
+      document.getElementById("section-labs").innerHTML = `
+        ${renderKpiCards([
+        { label: "Pending Lab Requests", value: getCount(rows, "status", "Pending"), note: "Awaiting result", filter: "Pending" },
+        { label: "Completed Reports", value: getCount(rows, "status", "Completed"), note: "Ready to review", filter: "Completed" },
+        { label: "Delayed Tests", value: getCount(rows, "status", "Delayed"), note: "Needs follow-up", filter: "Delayed" }
+      ], "labsTable")}
+        <div class="grid" style="margin-top:16px;">
+          <div class="card span-8">
+            <div class="section-header"><h3>Lab Test Table</h3>${tableControls("labsTable", "Search tests or patients", ["Pending", "Completed", "Delayed"])}</div>
+            <div class="table-wrap"><table id="labsTable"></table></div>
+            <div class="detail-panel" id="labDetail">Select a lab row to view test details and report status.</div>
+          </div>
+          <div class="card span-4">
+            <div class="section-header"><h3>Lab Performance Summary</h3></div>
+            ${renderBarChart([{ label: "ECG", value: 8 }, { label: "Lipid", value: 5 }, { label: "Troponin", value: 3 }, { label: "Echo", value: 4 }])}
+          </div>
+        </div>
+      `;
+      renderTable("labsTable", rows, [
+        { key: "test", label: "Test Name" }, { key: "patient", label: "Patient Name" },
+        { key: "dateOrdered", label: "Date Ordered" }, { key: "status", label: "Status" }
+      ], { onRowClick: openLabDetail });
+    }
+
+    function activateSection(sectionName) {
+      state.currentSection = sectionName;
+      state.tableState = {};
+      document.querySelectorAll(".content-section").forEach(section => section.classList.remove("active"));
+      document.getElementById(`section-${sectionName}`).classList.add("active");
+      document.querySelectorAll(".nav-button").forEach(button => {
+        button.classList.toggle("active", button.dataset.section === sectionName);
+      });
+      const [title, subtitle] = state.pageMeta[sectionName];
+      document.getElementById("pageTitle").textContent = title;
+      loadSectionData(sectionName);
+    }
+
+    function loadSectionData(sectionName) {
+      const loaders = {
+        home: loadHome,
+        appointments: loadAppointments,
+        patients: loadPatients,
+        prescriptions: loadPrescriptions,
+        labs: loadLabs
+      };
+      return loaders[sectionName]?.();
+    }
+
+    function openPatientContext(row) {
+      state.selectedPatient = { patient: row.patient, age: row.age, id: "P-1043" };
+      showToast(`${row.patient} selected for clinical context`);
+    }
+
+    function openAppointmentDetail(row) {
+      state.selectedAppointmentId = row.id;
+      openPatientContext(row);
+      document.getElementById("appointmentDetail").innerHTML = `
+        <strong>${row.patient}</strong><br>
+        ${row.date} at ${row.time} - ${row.reason}
+        <div class="button-row" style="margin-top:12px;">
+          <button class="btn secondary" type="button" onclick="activateSection('patients')">View Patient</button>
+          <button class="btn" type="button" onclick="activateSection('clinical')">Start Consultation</button>
+          <button class="btn secondary" type="button" onclick="confirmAppointmentStatus('Completed')">Mark Completed</button>
+          <button class="btn secondary" type="button" onclick="confirmAppointmentStatus('Missed')">Mark Missed</button>
+        </div>
+      `;
+    }
+
+    function openPatientProfile(row) {
+      state.selectedPatient = row;
+      document.getElementById("patientDetail").innerHTML = `
+        <strong>${row.patient} (${row.id})</strong><br>
+        ${row.age} years, ${row.gender}. Last visit: ${row.lastVisit}.<br>
+        Clinical summary: ${row.condition}
+        <div class="button-row" style="margin-top:12px;">
+          <button class="btn" type="button" onclick="activateSection('clinical')">Open Clinical Work</button>
+        </div>
+      `;
+    }
+
+    function openPrescriptionDetail(row) {
+      state.selectedPrescriptionId = row.id;
+      document.getElementById("prescriptionDetail").innerHTML = `
+        <strong>${row.medication}</strong> for ${row.patient}<br>
+        ${row.dosage}, ${row.frequency}, ${row.duration}. Status: ${row.status}
+        <div class="button-row" style="margin-top:12px;">
+          <button class="btn secondary" type="button" onclick="submitPrescriptionEdit()">Edit Prescription</button>
+          <button class="btn secondary" type="button" onclick="confirmPrescriptionCompleted()">Mark Completed</button>
+        </div>
+      `;
+    }
+
+    function openLabDetail(row) {
+      state.selectedLabTestId = row.id;
+      document.getElementById("labDetail").innerHTML = `
+        <strong>${row.test}</strong> for ${row.patient}<br>
+        Ordered ${row.dateOrdered}. Status: ${row.status}
+        <div class="button-row" style="margin-top:12px;">
+          <button class="btn secondary" type="button" onclick="submitViewLabReport()">View Report</button>
+          <button class="btn secondary" type="button" onclick="submitTrackLabStatus()">Track Status</button>
+        </div>
+      `;
+    }
+
+    function getFormData(form) {
+      return Object.fromEntries(new FormData(form).entries());
+    }
+
+    async function submitClinicalEntry(event) {
+      event.preventDefault();
+      const form = event.currentTarget;
+      const fd = getFormData(form);
+      const patientId = state.selectedPatient?.id;
+      if (!patientId) { showToast("Select a patient first"); return; }
+      try {
+        const res = await fetch("/api/doctor/clinical-entries", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ patient_id: patientId, diagnosis: fd.diagnosis, symptoms: fd.notes, notes: fd.plan })
+        });
+        const data = await res.json();
+        if (data.success) { showToast(`Diagnosis recorded (ID: ${data.diagnosisId})`); form.reset(); loadSectionData(state.currentSection); }
+        else showToast(data.message || "Submit failed");
+      } catch (e) { showToast("Network error"); }
+    }
+
+    function autosaveClinicalDraft() {
+      const form = document.getElementById("clinicalForm");
+      if (form) {
+        const fd = Object.fromEntries(new FormData(form).entries());
+        localStorage.setItem("clinicalDraft", JSON.stringify(fd));
+        showToast("Draft autosaved to browser storage");
+      }
+    }
+
+    async function submitPrescription(event) {
+      event.preventDefault();
+      const form = event.currentTarget;
+      const fd = getFormData(form);
+      const patientId = fd.patient_id || state.selectedPatient?.id;
+      if (!patientId) { showToast("Please select a patient"); return; }
+      try {
+        const res = await fetch("/api/doctor/prescriptions", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ patient_id: patientId, medication: fd.medication, dosage: fd.dosage, frequency: fd.frequency, duration: fd.duration })
+        });
+        const data = await res.json();
+        if (data.success) { showToast(`Prescription created successfully (ID: ${data.prescriptionId})`); form.reset(); loadSectionData(state.currentSection); }
+        else showToast(data.message || "Prescription failed");
+      } catch (e) { showToast("Network error"); }
+    }
+
+    async function submitLabOrder(event) {
+      event.preventDefault();
+      const form = event.currentTarget;
+      const fd = getFormData(form);
+      const patientId = state.selectedPatient?.id;
+      if (!patientId) { showToast("Select a patient first from Patients tab"); return; }
+      try {
+        const res = await fetch("/api/doctor/lab-orders", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ patient_id: patientId, test_name: fd.test })
+        });
+        const data = await res.json();
+        if (data.success) { showToast(`Lab test ordered (ID: ${data.testId})`); form.reset(); loadSectionData(state.currentSection); }
+        else showToast(data.message || "Order failed");
+      } catch (e) { showToast("Network error"); }
+    }
+
+    function submitPatientFilter(event) {
+      event.preventDefault();
+      const fd = getFormData(event.currentTarget);
+      const condition = (fd.condition || "").toLowerCase();
+      const ts = state.tableState["patientsTable"];
+      if (ts) {
+        if (condition) {
+          ts.filterKey = "condition";
+          ts.filterValue = fd.condition;
+        } else {
+          ts.filterKey = null;
+          ts.filterValue = null;
+        }
+        drawTable("patientsTable");
+      }
+      showToast("Filter applied");
+    }
+
+    async function confirmAppointmentStatus(status) {
+      if (!window.confirm(`Mark this appointment as ${status}?`)) return;
+      const apptId = state.selectedAppointmentId;
+      if (!apptId) { showToast("No appointment selected"); return; }
+      try {
+        const res = await fetch(`/api/doctor/appointments/${apptId}/status`, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ status })
+        });
+        const data = await res.json();
+        if (data.success) { showToast(`Appointment marked ${status}`); loadSectionData("appointments"); }
+        else showToast(data.message || "Update failed");
+      } catch (e) { showToast("Network error"); }
+    }
+
+    async function confirmPrescriptionCompleted() {
+      if (!window.confirm("Mark this prescription as completed?")) return;
+      const rxId = state.selectedPrescriptionId;
+      if (!rxId) { showToast("No prescription selected"); return; }
+      try {
+        const res = await fetch(`/api/doctor/prescriptions/${rxId}/complete`, { method: "PATCH" });
+        const data = await res.json();
+        if (data.success) { showToast("Prescription marked completed"); loadSectionData("prescriptions"); }
+        else showToast(data.message || "Update failed");
+      } catch (e) { showToast("Network error"); }
+    }
+
+    async function submitPrescriptionEdit() {
+      const rxId = state.selectedPrescriptionId;
+      if (!rxId) { showToast("No prescription selected"); return; }
+      const dosage    = window.prompt("New dosage (leave blank to keep):", "") || "";
+      const frequency = window.prompt("New frequency (leave blank to keep):", "") || "";
+      const duration  = window.prompt("New duration (leave blank to keep):", "") || "";
+      if (!dosage && !frequency && !duration) { showToast("Nothing to update"); return; }
+      try {
+        const res = await fetch(`/api/doctor/prescriptions/${rxId}`, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ dosage, frequency, duration })
+        });
+        const data = await res.json();
+        if (data.success) { showToast("Prescription updated"); loadSectionData("prescriptions"); }
+        else showToast(data.message || "Update failed");
+      } catch (e) { showToast("Network error"); }
+    }
+
+    async function submitLogout() {
+      try {
+        await fetch("/api/auth/logout", { method: "POST" });
+      } catch (err) {
+        console.error(err);
+      }
+      window.location.href = "/";
+    }
+
+    async function submitViewLabReport() {
+      const testId = state.selectedLabTestId;
+      if (!testId) { showToast("No lab test selected"); return; }
+      try {
+        const res  = await fetch(`/api/doctor/lab-reports/${testId}`);
+        const data = await res.json();
+        if (data.success) {
+          const r = data.report;
+          document.getElementById("labDetail").innerHTML = `
+            <strong>${r.test}</strong> — ${r.patient}<br>
+            <em>Summary:</em> ${r.summary || "No summary"}<br>
+            <em>Status:</em> ${r.status || "—"} | <em>Date:</em> ${r.reportDate || "—"}
+          `;
+          showToast("Lab report loaded");
+        } else showToast(data.message || "No report found");
+      } catch (e) { showToast("Network error"); }
+    }
+
+    async function submitTrackLabStatus() {
+      const testId = state.selectedLabTestId;
+      if (!testId) { showToast("No lab test selected"); return; }
+      try {
+        const res  = await fetch(`/api/doctor/lab-orders/${testId}/status`);
+        const data = await res.json();
+        if (data.success) {
+          showToast(`${data.test.test}: ${data.test.status}`);
+          document.getElementById("labDetail").innerHTML += `<br><em>Current Status:</em> ${data.test.status}`;
+        } else showToast(data.message || "Test not found");
+      } catch (e) { showToast("Network error"); }
+    }
+
+    async function submitLogout() {
+      await fetch("/api/auth/logout", { method: "POST" });
+      window.location.href = "/";
+    }
+
+    function bindEvents() {
+      document.getElementById("navToggleBtn")?.addEventListener("click", () => {
+        document.querySelector(".app-shell").classList.toggle("collapsed");
+      });
+
+      document.getElementById("sidebarNav").addEventListener("click", event => {
+        const button = event.target.closest(".nav-button");
+        if (button) activateSection(button.dataset.section);
+      });
+
+      document.addEventListener("input", event => {
+        const input = event.target.closest("[data-search-table]");
+        if (!input) return;
+        const tableId = input.dataset.searchTable;
+        state.tableState[tableId].query = input.value;
+        drawTable(tableId);
+      });
+
+      document.addEventListener("change", event => {
+        const select = event.target.closest("[data-filter-table]");
+        if (!select) return;
+        const tableId = select.dataset.filterTable;
+        state.tableState[tableId].filterKey = "status";
+        state.tableState[tableId].filterValue = select.value;
+        drawTable(tableId);
+      });
+
+      document.addEventListener("click", event => {
+        const header = event.target.closest("th[data-sort]");
+        if (header) {
+          const tableState = state.tableState[header.dataset.table];
+          tableState.sortDirection = tableState.sortKey === header.dataset.sort && tableState.sortDirection === "asc" ? "desc" : "asc";
+          tableState.sortKey = header.dataset.sort;
+          drawTable(header.dataset.table);
+          return;
+        }
+
+        const row = event.target.closest("tr[data-row-index]");
+        if (row) {
+          const tableState = state.tableState[row.dataset.table];
+          const rowData = tableState.visibleRows[Number(row.dataset.rowIndex)];
+          tableState.onRowClick?.(rowData);
+          return;
+        }
+
+        const kpi = event.target.closest("[data-filter-target]");
+        if (kpi?.dataset.filterTarget) {
+          const tableState = state.tableState[kpi.dataset.filterTarget];
+          if (tableState) {
+            tableState.filterKey = "status";
+            tableState.filterValue = kpi.dataset.filterValue;
+            drawTable(kpi.dataset.filterTarget);
+          }
+        }
+      });
+
+      document.getElementById("profileToggle").addEventListener("click", () => {
+        document.getElementById("profileCard").classList.toggle("collapsed");
+      });
+      document.getElementById("settingsButton").addEventListener("click", () => showToast("Profile settings workflow prepared"));
+      document.getElementById("logoutButton").addEventListener("click", submitLogout);
+      document.getElementById("globalSearch").addEventListener("input", async event => {
+        const q = event.target.value.trim();
+        if (q.length < 2) return;
+        try {
+          const res     = await fetch(`/api/doctor/search?q=${encodeURIComponent(q)}`);
+          const results = await res.json();
+          if (results.length) showToast(`${results.length} result(s) for "${q}"`);
+        } catch (e) {}
+      });
+    }
+
+    function initializeDoctorDashboard() {
+      bindEvents();
+      loadHome();
+    }
+
+    document.addEventListener("DOMContentLoaded", initializeDoctorDashboard);
+  </script>
+</body>
+
+</html>
